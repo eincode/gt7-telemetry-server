@@ -165,6 +165,13 @@ driverWss.on("connection", (ws: WebSocket, request: http.IncomingMessage) => {
   );
 
   ws.on("close", () => {
+    // A socket replaced by a reconnect can close after the new one is live
+    // (often much later, when a half-dead TCP link finally times out). Only
+    // the driver's current socket may mark them disconnected.
+    if (state.ws !== ws) {
+      console.log(`[driver] stale socket closed id=${state.id} (still connected)`);
+      return;
+    }
     drivers.disconnectDriver(state);
     console.log(`[driver] disconnected id=${state.id}`);
   });
