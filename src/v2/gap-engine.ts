@@ -5,7 +5,8 @@ import { DriverProgress, GapPacket } from "./driver-progress";
 import { TrackRuler } from "./track-ruler";
 
 export interface StandingsRow {
-  driverId: string;
+  /** null for an unknown-driver row: a position the game counts but no connected driver reports. */
+  driverId: string | null;
   position: number;
   gapText: string;
   gapSeconds: number | null;
@@ -14,6 +15,58 @@ export interface StandingsRow {
   finished: boolean;
   /** Whole laps behind the leader, by distance. 0 for the leader and anyone on the lead lap. */
   lapsDown: number;
+}
+
+/** Highest position or car count we trust from the game; anything above is a placeholder (we use 999). */
+const MAX_REPORTED_POSITION = 64;
+
+const validPosition = (p: number | undefined): number | null =>
+  p !== undefined && Number.isInteger(p) && p >= 1 && p <= MAX_REPORTED_POSITION ? p : null;
+
+function unknownRow(position: number): StandingsRow {
+  return {
+    driverId: null,
+    position,
+    gapText: "--",
+    gapSeconds: null,
+    gapMetres: null,
+    totalTime: null,
+    finished: false,
+    lapsDown: 0,
+  };
+}
+
+/**
+ * Seats each row at the position its driver's game reports, so positions no
+ * connected driver claims (P1 and P3 reported, no P2) become unknown-driver
+ * rows, and pads the field with unknown rows up to `fieldSize` (the game's
+ * car count). `rows` keeps its order (finishers first, overtake tiebreaks);
+ * a row with no usable reported position takes the next free one. A driver
+ * right behind an unknown row has no gap: theirs was measured to the nearest
+ * known car, not the car ahead. Positions come out as 1..n.
+ */
+function seatAtReportedPositions(
+  rows: StandingsRow[],
+  reportedPositions: Map<string, number>,
+  fieldSize: number,
+): StandingsRow[] {
+  const seated: StandingsRow[] = [];
+  for (const row of rows) {
+    const reported = validPosition(reportedPositions.get(row.driverId!));
+    // Two drivers on the same position (mid-overtake) both keep a row.
+    while (reported !== null && seated.length + 1 < reported) {
+      seated.push(unknownRow(seated.length + 1));
+    }
+    const aheadUnknown = seated.length > 0 && seated[seated.length - 1].driverId === null;
+    seated.push({
+      ...row,
+      position: seated.length + 1,
+      ...(aheadUnknown && { gapText: "--", gapSeconds: null, gapMetres: null }),
+    });
+  }
+  const size = validPosition(fieldSize) ?? 0;
+  while (seated.length < size) seated.push(unknownRow(seated.length + 1));
+  return seated;
 }
 
 export class GapEngine {
@@ -90,8 +143,12 @@ export class GapEngine {
     return Math.max(0, laps);
   }
 
-  /** Call on the standings refresh, 5–10 Hz. NOT at 60 Hz. */
-  standings(reportedPositions: Map<string, number>): StandingsRow[] {
+  /**
+   * Call on the standings refresh, 5–10 Hz. NOT at 60 Hz.
+   * `reportedPositions` is each driver's game-reported position; `fieldSize`
+   * the game's car count (0 when unknown). See seatAtReportedPositions.
+   */
+  standings(reportedPositions: Map<string, number>, fieldSize = 0): StandingsRow[] {
     const ordered = [...this.drivers.values()]
       // .filter((d) => d.armed)
       .sort((a, b) => {
@@ -169,6 +226,6 @@ export class GapEngine {
       });
     }
 
-    return rows;
+    return seatAtReportedPositions(rows, reportedPositions, fieldSize);
   }
 }

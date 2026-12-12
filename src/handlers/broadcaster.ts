@@ -19,7 +19,10 @@ export function startBroadcastLoop(broadcastHz: number) {
       ]),
     );
 
-    standingsV2 = gapEngine?.standings(driverMap) ?? [];
+    // Cars in the race per the games; the largest, since packets arrive at different moments.
+    const fieldSize = Math.max(0, ...all.map((d) => d.telemetry?.preRaceNumCars ?? 0));
+
+    standingsV2 = gapEngine?.standings(driverMap, fieldSize) ?? [];
   }, 1000);
   setInterval(
     () => {

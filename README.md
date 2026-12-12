@@ -287,6 +287,7 @@ Read the current overlay visibility state.
 Toggle the standings overlay, choose where its order comes from and which value its right-hand column shows. All fields are optional — only the fields included in the body are updated.
 
 - `source`: `"game"` (default) orders by the game-reported `standingsV2` positions; `"inferred"` orders by `raceState.order`.
+  `standingsV2` seats each driver at the position their game reports and fills positions no connected driver claims, plus the rest of the field up to the game's car count (`preRaceNumCars`), with unknown-driver rows (`driverId: null`, gap `"--"`). The driver right behind an unknown row also gets gap `"--"`.
 - `column`: the per-driver value the overlay shows — `"gap"` (default), `"fuel"`, `"topSpeed"` (`derived.topSpeed`), `"bestLap"` or `"pitStops"` (`derived.pitStops`). The relay only stores the choice; the overlay renders it.
 
 **Request body**

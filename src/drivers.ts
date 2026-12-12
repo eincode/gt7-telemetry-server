@@ -93,6 +93,7 @@ function extractTelemetry(p: DriverPacket): DriverTelemetry {
     bestLaptime: p.bestLaptime,
     lastLaptime: p.lastLaptime,
     RaceStartPosition: p.RaceStartPosition,
+    preRaceNumCars: p.preRaceNumCars,
     position: p.position,
     currentLap: p.currentLap ?? 0,
     steeringAngle: (p.wheelSteeringAngle?.[0] ?? 0) * (180 / Math.PI) * 20,

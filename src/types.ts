@@ -146,6 +146,8 @@ export interface DriverTelemetry {
   bestLaptime: number;
   lastLaptime: number;
   RaceStartPosition: number;
+  /** Cars in the race as the game reports it (despite the name, live). */
+  preRaceNumCars: number;
   // Used for position tracking
   position: [number, number, number];
   currentLap: number;
