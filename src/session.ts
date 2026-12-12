@@ -32,6 +32,13 @@ export function removeDriver(driverId: number) {
     );
 }
 
+export function setPhotoVersion(driverId: number, version: number | undefined) {
+  const entry = currentSession?.roster.find((driver) => driver.id === driverId);
+  if (!entry) return;
+  if (version === undefined) delete entry.photoVersion;
+  else entry.photoVersion = version;
+}
+
 export function getSession(): Session | null {
   return currentSession;
 }

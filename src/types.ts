@@ -70,6 +70,8 @@ export interface RosterEntry {
   name: string;
   country: string;
   psnId: string;
+  /** Set while the driver has a photo (`GET /driver/:id/photo?v=<photoVersion>`); changes on every upload. */
+  photoVersion?: number;
 }
 
 export type SectorStatus = "purple" | "green" | "red" | "neutral";

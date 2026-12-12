@@ -236,6 +236,35 @@ Exchange a driver ID for a WebSocket connection token. A session must be active 
 
 ---
 
+### `POST /driver/photo`
+
+Set or clear a roster driver's photo, so every overlay browser (e.g. OBS) can show it. Photos are kept in memory and cleared when the driver is removed, a new session is created, or the session ends. On success the driver's roster entry gets a new `photoVersion` (removed on clear) and a `roster` message is broadcast.
+
+**Request body**
+
+```json
+{ "driverId": 1, "photo": "data:image/webp;base64,UklGR..." }
+```
+
+| Field      | Type             | Description |
+|------------|------------------|-------------|
+| `driverId` | `number`         | Driver ID in the roster. |
+| `photo`    | `string \| null` | Base64 data URL (`image/png`, `image/jpeg`, `image/webp` or `image/gif`, up to 4 MB decoded), or `null` to remove the photo. |
+
+**Response `200`** — `{ "ok": true, "session": { ... } }`  
+**Response `400`** — no active session, or invalid `driverId` / `photo`.  
+**Response `404`** — driver ID not in roster.
+
+---
+
+### `GET /driver/:id/photo`
+
+The driver's photo as an image. Request it as `/driver/1/photo?v=<photoVersion>` (from the roster entry): a versioned URL is served with a long-lived cache header, and a new upload changes the version.
+
+**Response `404`** — driver has no photo.
+
+---
+
 ### `GET /drivers`
 
 List all registered drivers with their connection status.

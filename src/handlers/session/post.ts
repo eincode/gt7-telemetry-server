@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { broadcast } from "../../broadcaster";
 import * as drivers from "../../drivers";
 import * as sectorTracker from "../../sector-tracker";
+import * as photos from "../../photos";
 import * as packetClock from "../../packet-clock";
 import * as pitTracker from "../../pit-tracker";
 import * as topSpeedTracker from "../../top-speed-tracker";
@@ -69,6 +70,7 @@ export default function handler(req: Request, res: Response) {
   pitTracker.clearAll();
   topSpeedTracker.clearAll();
   packetClock.clearAll();
+  photos.clearPhotos();
   const normalizedRoster: RosterEntry[] = roster.map((entry) => ({
     id: entry.id,
     name: entry.name,

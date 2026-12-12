@@ -14,6 +14,8 @@ import assetsGet from "./handlers/assets/get";
 import { startBroadcastLoop } from "./handlers/broadcaster";
 import driverDelete from "./handlers/driver/delete";
 import driverJoinPost from "./handlers/driver/join/post";
+import driverPhotoGet from "./handlers/driver/photo/get";
+import driverPhotoPost from "./handlers/driver/photo/post";
 import driverPost from "./handlers/driver/post";
 import directorCommandPost from "./handlers/director-command/post";
 import driverWssMessage from "./handlers/driverWebsocket/message";
@@ -65,6 +67,10 @@ const corsOptions: cors.CorsOptions = {
 app.use(cors(corsOptions));
 app.options("*", cors(corsOptions)); // handle preflight for every route
 
+// Photo uploads are base64 data URLs, well past the default 100 KB body limit.
+// Registered before the global parser so this larger limit applies.
+app.post("/driver/photo", express.json({ limit: "8mb" }), driverPhotoPost);
+
 app.use(express.json());
 
 app.get("/health", healthGet);
@@ -78,6 +84,7 @@ app.delete("/session", sessionDelete);
 app.post("/driver", driverPost);
 app.delete("/driver", driverDelete);
 app.post("/driver/join", driverJoinPost);
+app.get("/driver/:id/photo", driverPhotoGet);
 
 // ── Overlay state ─────────────────────────────────────────────────────────────
 
@@ -232,6 +239,8 @@ httpServer.listen(PORT, "0.0.0.0", () => {
   console.log(`    POST /driver           add driver to active session`);
   console.log(`    DEL  /driver           remove driver from active session`);
   console.log(`    POST /driver/join       get driver connection token`);
+  console.log(`    POST /driver/photo      set/clear a driver's photo (data URL)`);
+  console.log(`    GET  /driver/:id/photo  driver photo image`);
   console.log(`    GET  /drivers           list all drivers with status`);
   console.log("");
   console.log("  Overlay state");

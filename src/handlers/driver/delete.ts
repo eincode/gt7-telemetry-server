@@ -3,6 +3,7 @@ import { broadcast } from "../../broadcaster";
 import * as drivers from "../../drivers";
 import * as packetRecorder from "../../replay/recorder";
 import * as sectorTracker from "../../sector-tracker";
+import * as photos from "../../photos";
 import { getGapEngine } from "../shared";
 import * as packetClock from "../../packet-clock";
 import * as pitTracker from "../../pit-tracker";
@@ -33,6 +34,7 @@ export default function handler(req: Request, res: Response) {
   topSpeedTracker.clearDriver(driverId);
   packetClock.clearDriver(driverId);
   getGapEngine()?.removeDriver(String(driverId));
+  photos.removePhoto(driverId);
   packetRecorder.cancel(driverId);
   broadcast({ type: "roster", session: s, roster: s.roster });
   res.json({ ok: true });
