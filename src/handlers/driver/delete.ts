@@ -4,6 +4,7 @@ import * as drivers from "../../drivers";
 import * as packetRecorder from "../../replay/recorder";
 import * as sectorTracker from "../../sector-tracker";
 import { getGapEngine } from "../shared";
+import * as packetClock from "../../packet-clock";
 import * as session from "../../session";
 
 export default function handler(req: Request, res: Response) {
@@ -26,6 +27,7 @@ export default function handler(req: Request, res: Response) {
   session.removeDriver(driverId);
   drivers.removeDriver(driverId);
   sectorTracker.clearDriver(driverId);
+  packetClock.clearDriver(driverId);
   getGapEngine()?.removeDriver(String(driverId));
   packetRecorder.cancel(driverId);
   broadcast({ type: "roster", session: s, roster: s.roster });

@@ -46,6 +46,9 @@ Server status check.
     "connected": 3
   },
   "overlayClients": 1,
+  "clocks": {
+    "1": { "lagS": 0.041, "reanchors": 0 }
+  },
   "serial": {
     "connected": true,
     "path": "/dev/cu.usbserial-1110"
@@ -54,6 +57,8 @@ Server status check.
 ```
 
 `serial.path` is the port last opened or attempted (`null` if no adapter has been found).
+
+`clocks` is each driver's packet clock (keyed by driver ID): `lagS` is how far the last packet's gap timestamp trails its arrival — normally a few hundredths of a second; seconds means gaps against that driver are off by about that much. `reanchors` counts stalls the clock recovered from: when a PS5 stops counting packets while time goes on (a loading screen, a stalled console or client), arrivals run late; once they have stayed more than 2 s late for 1 s, the clock re-anchors to them and logs `[clock] driver N: packet clock X s behind … re-anchored`.
 
 ---
 
@@ -542,7 +547,7 @@ Stops playback and marks replay drivers disconnected. The session stays.
 
 Driver telemetry input. Connect after obtaining a token from `POST /driver/join`.
 
-Send each GT7 UDP telemetry datagram from the PS5 as one **binary** frame, still encrypted, byte for byte. The server works out the packet version from the size (A = 296, B = 316, ~ = 344, C = 368 bytes), decrypts it with Salsa20, checks the `G7S0` magic, and parses it into a `DriverPacket` (floats rounded to 3 decimals). Packets are taken at ~20 Hz per driver (at least 42 ms apart); faster ones are discarded. Text frames, unknown sizes and packets that fail the magic check are dropped. The server uses the `position`, `currentLap`, `lapCount`, and `lastLaptime` fields for sector tracking.
+Send each GT7 UDP telemetry datagram from the PS5 as one **binary** frame, still encrypted, byte for byte. The server works out the packet version from the size (A = 296, B = 316, ~ = 344, C = 368 bytes), decrypts it with Salsa20, checks the `G7S0` magic, and parses it into a `DriverPacket` (floats rounded to 3 decimals). Packets are taken at ~20 Hz per driver (at least 3 GT7 packet IDs apart, i.e. 50 ms of game time); faster ones are discarded. Gaps are timed from `packetId` (GT7 sends at 59.94 Hz), not from when packets arrive, so network jitter and skipped packets don't move them. Text frames, unknown sizes and packets that fail the magic check are dropped. The server uses the `position`, `currentLap`, `lapCount`, and `lastLaptime` fields for sector tracking.
 
 ```
 ws://localhost:3000/driver?token=3f4a1b2c-...

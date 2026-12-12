@@ -3,6 +3,7 @@ import type { DriverState } from "../../drivers";
 import { decryptPacket, detectVersion } from "../../gt7/decrypt";
 import { parsePacket } from "../../gt7/parse";
 import { ingestPacket } from "../../ingest";
+import { isNewSequence } from "../../packet-clock";
 
 function toBuffer(data: WebSocket.RawData): Buffer {
   if (Buffer.isBuffer(data)) return data;
@@ -62,11 +63,12 @@ function drop(
 
 // ── Receive rate ──────────────────────────────────────────────────────────────
 // Driver packets are taken at ~20 Hz, the rate the client sends at. GT7 emits
-// 60 Hz, so a client that forwards everything has two of every three packets
-// dropped here. The gap sits between two and three GT7 packet intervals (33 /
-// 50 ms) so arrival jitter on a 20 Hz stream doesn't knock out a packet.
-const MIN_PACKET_GAP_MS = 42;
-const lastAcceptedAt = new WeakMap<WebSocket, number>();
+// 59.94 Hz, so a client that forwards everything has two of every three packets
+// dropped here. The gate counts GT7's own packetId, not arrival time: arrival
+// jitter would otherwise keep the oldest packet of a burst, drop the fresh ones
+// behind it, and knock out on-time packets that land right after a late one.
+const MIN_PACKET_ID_STEP = 3; // 3 × 16.7 ms = 50 ms of game time
+const lastAcceptedId = new WeakMap<WebSocket, number>();
 
 // Each binary frame is one encrypted GT7 UDP datagram, forwarded unchanged
 // by the driver client. Text frames and anything that doesn't decrypt to a
@@ -81,14 +83,20 @@ export default function handler(
   if (!isBinary) return drop(ws, state, "text", raw);
   if (!detectVersion(raw.length)) return drop(ws, state, "badSize", raw);
 
-  const now = Date.now();
-  if (now - (lastAcceptedAt.get(ws) ?? 0) < MIN_PACKET_GAP_MS) return;
-
   const plaintext = decryptPacket(raw);
   if (!plaintext) return drop(ws, state, "badMagic", raw);
+  const packet = parsePacket(plaintext, raw);
 
-  lastAcceptedAt.set(ws, now);
+  // Too soon after the last one taken, or a stray older packet. A large step
+  // either way is a new sequence (game restarted) and is taken.
+  const last = lastAcceptedId.get(ws);
+  if (last !== undefined) {
+    const step = packet.packetId - last;
+    if (step < MIN_PACKET_ID_STEP && !isNewSequence(step)) return;
+  }
+
+  lastAcceptedId.set(ws, packet.packetId);
   const s = stats.get(ws);
   if (s) s.ok++;
-  ingestPacket(state, parsePacket(plaintext, raw));
+  ingestPacket(state, packet);
 }

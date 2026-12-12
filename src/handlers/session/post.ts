@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { broadcast } from "../../broadcaster";
 import * as drivers from "../../drivers";
 import * as sectorTracker from "../../sector-tracker";
+import * as packetClock from "../../packet-clock";
 import * as session from "../../session";
 import { loadTrack } from "../../track";
 import type { RosterEntry, SessionMode } from "../../types";
@@ -63,6 +64,7 @@ export default function handler(req: Request, res: Response) {
 
   drivers.clearDrivers();
   sectorTracker.clearAll();
+  packetClock.clearAll();
   const normalizedRoster: RosterEntry[] = roster.map((entry) => ({
     id: entry.id,
     name: entry.name,

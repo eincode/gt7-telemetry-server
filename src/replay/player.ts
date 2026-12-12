@@ -4,6 +4,7 @@ import * as drivers from "../drivers";
 import { onRaceStart } from "../handlers/shared";
 import { ingestPacket } from "../ingest";
 import * as sectorTracker from "../sector-tracker";
+import * as packetClock from "../packet-clock";
 import * as session from "../session";
 import type { DriverPacket, RosterEntry, Session } from "../types";
 import * as packetRecorder from "./recorder";
@@ -64,6 +65,7 @@ export function start(trackId: string, labels: string[], staggerMs: number): Ses
   packetRecorder.cancelAll();
   drivers.clearDrivers();
   sectorTracker.clearAll();
+  packetClock.clearAll();
 
   const roster: RosterEntry[] = labels.map((label, i) => ({
     id: i + 1,
@@ -147,7 +149,6 @@ export function buildDriver(run: RunRecording, state: DriverState, crossAtMs: nu
     const done = lapTimes.slice(0, Math.max(0, lap - 1));
     packets.push({
       ...p,
-      packetId: packets.length,
       lapCount: lap,
       totalLaps: RACE_LAPS,
       currentLap: lap === 0 ? 0 : p.currentLap,

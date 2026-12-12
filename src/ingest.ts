@@ -3,6 +3,7 @@ import * as drivers from "./drivers";
 import { getGapEngine } from "./handlers/shared";
 import * as packetRecorder from "./replay/recorder";
 import * as sectorTracker from "./sector-tracker";
+import * as packetClock from "./packet-clock";
 import * as session from "./session";
 import { getTrack } from "./track";
 import type { DriverPacket } from "./types";
@@ -18,7 +19,10 @@ export function ingestPacket(
 
   drivers.updatePacket(state, packet);
 
-  const timestamp = performance.now() / 1000;
+  const nowMs = performance.now();
+  // Gaps compare when two cars passed the same point, so they need the game's
+  // clock, not arrival time — see packet-clock.ts.
+  const timestamp = packetClock.packetTime(state.id, packet.packetId, nowMs / 1000);
   const gapEngine = getGapEngine();
   if (state.telemetry) {
     gapEngine?.onPacket(
