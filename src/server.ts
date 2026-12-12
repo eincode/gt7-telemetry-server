@@ -155,6 +155,9 @@ driverWss.on("connection", (ws: WebSocket, request: http.IncomingMessage) => {
   }
 
   drivers.connectDriver(state, ws);
+  // Initial ack: tells the client this server acks frames, so it can enable
+  // its in-flight window (older servers never send one).
+  ws.send("0");
   console.log(`[driver] connected  id=${state.id}`);
 
   ws.on("message", (data, isBinary) =>

@@ -70,6 +70,20 @@ function drop(
 const MIN_PACKET_ID_STEP = 3; // 3 × 16.7 ms = 50 ms of game time
 const lastAcceptedId = new WeakMap<WebSocket, number>();
 
+// ── Acks ──────────────────────────────────────────────────────────────────────
+// The client keeps at most a few frames in flight, so a choppy link can't pile
+// up stale packets in its TCP send queue. After every frame we reply with a
+// text frame holding the running count of frames received on this socket. All
+// frames are counted, including ones dropped or rate-gated below; otherwise
+// the client's in-flight count would never return to zero and it would stall.
+const received = new WeakMap<WebSocket, number>();
+
+function ack(ws: WebSocket) {
+  const count = (received.get(ws) ?? 0) + 1;
+  received.set(ws, count);
+  if (ws.readyState === ws.OPEN) ws.send(String(count));
+}
+
 // Each binary frame is one encrypted GT7 UDP datagram, forwarded unchanged
 // by the driver client. Text frames and anything that doesn't decrypt to a
 // valid packet are dropped.
@@ -79,6 +93,7 @@ export default function handler(
   data: WebSocket.RawData,
   isBinary: boolean,
 ) {
+  ack(ws);
   const raw = toBuffer(data);
   if (!isBinary) return drop(ws, state, "text", raw);
   if (!detectVersion(raw.length)) return drop(ws, state, "badSize", raw);
