@@ -100,9 +100,28 @@ export class DriverProgress {
       if (this.lastLapCount >= 0 && packet.lapCount > this.lastLapCount) {
         this.armed = true;
         this.armedAtLapCount = packet.lapCount;
-        this.crossedLineAt = timestamp; // GapEngine starts the race clock from this
-        this.totalDistance = 0;
+
+        // Measured from the race start, the same as the reset path below, so
+        // a driver armed mid-race lines up with everyone armed at lap 1. The
+        // packet comes some metres after the line (more when packets are
+        // skipped); count those, or this driver starts that far behind.
+        const base = Math.max(0, packet.lapCount - 1) * L;
+        const along = projection.distanceAlongLap;
+        const past = along > L / 2 ? along - L : along; // negative: GT7 counted the lap just before our line
+        this.totalDistance = base + past;
         this.history.clear();
+
+        // GapEngine starts the race clock from this: interpolate the crossing
+        // between the previous packet (short of the line) and this one.
+        const short = L - this.lastDistanceAlongLap;
+        if (past > 0 && short > 0 && short < L / 2 && dt > 0 && dt < 1) {
+          this.crossedLineAt = this.lastTimestamp + (dt * short) / (short + past);
+          this.history.append(this.crossedLineAt, base);
+        } else {
+          this.crossedLineAt = timestamp;
+        }
+        if (projection.trustworthy) this.history.append(timestamp, this.totalDistance);
+
         console.log(`[${this.driverId}] armed at lap ${packet.lapCount}`);
       }
       this.lastLapCount = packet.lapCount;
