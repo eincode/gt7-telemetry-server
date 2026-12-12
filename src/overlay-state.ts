@@ -11,7 +11,7 @@ import type {
 // ── Singleton state ───────────────────────────────────────────────────────────
 
 let _state: OverlayState = {
-  standings:      { visible: false, source: 'game' },
+  standings:      { visible: false, source: 'game', column: 'gap' },
   sector:         { visible: false, driverIds: [] },
   carTelemetry:   { visible: false, driverIds: [] },
   driverShowcase: { visible: false, driverId: null },

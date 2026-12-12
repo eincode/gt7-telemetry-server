@@ -271,7 +271,7 @@ Read the current overlay visibility state.
 
 ```json
 {
-  "standings": { "visible": false },
+  "standings": { "visible": false, "source": "game", "column": "gap" },
   "sector": { "visible": false, "driverIds": [] },
   "carTelemetry": { "visible": false, "driverIds": [] },
   "driverShowcase": { "visible": false, "driverId": null },
@@ -284,17 +284,18 @@ Read the current overlay visibility state.
 
 ### `POST /overlay/standings`
 
-Toggle the standings overlay and choose where its order comes from. All fields are optional — only the fields included in the body are updated.
+Toggle the standings overlay, choose where its order comes from and which value its right-hand column shows. All fields are optional — only the fields included in the body are updated.
 
 - `source`: `"game"` (default) orders by the game-reported `standingsV2` positions; `"inferred"` orders by `raceState.order`.
+- `column`: the per-driver value the overlay shows — `"gap"` (default), `"fuel"`, `"topSpeed"` (`derived.topSpeed`), `"bestLap"` or `"pitStops"` (`derived.pitStops`). The relay only stores the choice; the overlay renders it.
 
 **Request body**
 
 ```json
-{ "visible": true, "source": "game" }
+{ "visible": true, "source": "game", "column": "topSpeed" }
 ```
 
-**Response `400`** — `visible` is not a boolean, or `source` is not `"game"` or `"inferred"`.
+**Response `400`** — `visible` is not a boolean, `source` is not `"game"` or `"inferred"`, or `column` is not one of `"gap"`, `"fuel"`, `"topSpeed"`, `"bestLap"`, `"pitStops"`. The body is `{ "error": "column must be one of: gap, fuel, topSpeed, bestLap, pitStops" }` (likewise for `source`).
 
 **Response `200`**
 
@@ -302,7 +303,7 @@ Toggle the standings overlay and choose where its order comes from. All fields a
 {
   "ok": true,
   "overlayState": {
-    "standings": { "visible": true, "source": "game" },
+    "standings": { "visible": true, "source": "game", "column": "topSpeed" },
     "sector": { "visible": false, "driverIds": [] },
     "carTelemetry": { "visible": false, "driverIds": [] },
     "driverShowcase": { "visible": false, "driverId": null },
@@ -625,7 +626,11 @@ Sent at `BROADCAST_HZ` (default 20 Hz).
   };
 
   overlayState: {
-    standings:      { visible: boolean };
+    standings:      {
+      visible: boolean;
+      source:  "game" | "inferred";
+      column:  "gap" | "fuel" | "topSpeed" | "bestLap" | "pitStops";
+    };
     sector:         { visible: boolean; driverIds: number[] };
     carTelemetry:   { visible: boolean; driverIds: number[] };
     driverShowcase: { visible: boolean; driverId: number | null };

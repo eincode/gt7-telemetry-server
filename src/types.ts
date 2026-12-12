@@ -167,9 +167,13 @@ export interface DriverBroadcast {
 /** Standings order: "game" = standingsV2 positions, "inferred" = raceState.order. */
 export type StandingsSource = "game" | "inferred";
 
+/** Per-driver value shown in the standings' right-hand column. */
+export type StandingsColumn = "gap" | "fuel" | "topSpeed" | "bestLap" | "pitStops";
+
 export interface StandingsOverlay {
   visible: boolean;
   source: StandingsSource;
+  column: StandingsColumn;
 }
 
 /** 0 drivers = module hidden; 1 = single driver; 2 = side-by-side compare */
