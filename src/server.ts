@@ -26,6 +26,7 @@ import overlayDriverShowcasePost from "./handlers/overlay/driver-showcase/post";
 import overlayDriverTelemetryPost from "./handlers/overlay/driver-telemetry/post";
 import overlayTrackMapPost from "./handlers/overlay/track-map/post";
 import overlayFuelComparePost from "./handlers/overlay/fuel-compare/post";
+import overlayInputTelemetryPost from "./handlers/overlay/input-telemetry/post";
 import overlayGet from "./handlers/overlay/get";
 import overlaySectorPost from "./handlers/overlay/sector/post";
 import overlayStandingsPost from "./handlers/overlay/standings/post";
@@ -97,6 +98,7 @@ app.post("/overlay/driver-showcase", overlayDriverShowcasePost);
 app.post("/overlay/driver-telemetry", overlayDriverTelemetryPost);
 app.post("/overlay/track-map", overlayTrackMapPost);
 app.post("/overlay/fuel-compare", overlayFuelComparePost);
+app.post("/overlay/input-telemetry", overlayInputTelemetryPost);
 
 app.get("/recorder", recorderGet);
 
@@ -263,6 +265,9 @@ httpServer.listen(PORT, "0.0.0.0", () => {
   console.log(`    POST /overlay/track-map  toggle track map with driver positions`);
   console.log(
     `    POST /overlay/fuel-compare  toggle fuel comparison  (+ driverIds, 0–3, repeats allowed)`,
+  );
+  console.log(
+    `    POST /overlay/input-telemetry toggle input telemetry trace  (+ driverId)`,
   );
   console.log("");
   console.log("  Run recording & replay");

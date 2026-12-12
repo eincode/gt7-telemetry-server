@@ -306,7 +306,8 @@ Read the current overlay visibility state.
   "driverShowcase": { "visible": false, "driverId": null },
   "driverTelemetry": { "visible": false, "driverId": null },
   "trackMap": { "visible": false },
-  "fuelCompare": { "visible": false, "driverIds": [] }
+  "fuelCompare": { "visible": false, "driverIds": [] },
+  "inputTelemetry": { "visible": false, "driverId": null }
 }
 ```
 
@@ -340,7 +341,8 @@ Toggle the standings overlay, choose where its order comes from and which value 
     "driverShowcase": { "visible": false, "driverId": null },
     "driverTelemetry": { "visible": false, "driverId": null },
     "trackMap": { "visible": false },
-    "fuelCompare": { "visible": false, "driverIds": [] }
+    "fuelCompare": { "visible": false, "driverIds": [] },
+    "inputTelemetry": { "visible": false, "driverId": null }
   }
 }
 ```
@@ -470,6 +472,26 @@ Toggle the fuel comparison overlay and optionally set which drivers get a card. 
 
 **Response `200`** — same shape as `POST /overlay/standings`.
 **Response `400`** — `visible` is not a boolean, or `driverIds` is not an array of 0–3 numbers.
+
+---
+
+### `POST /overlay/input-telemetry`
+
+Toggle the input telemetry overlay for one driver: a scrolling trace of throttle, brake and steering, plus pedal bars, shift lights, gear, speed and the steering wheel. The relay only stores the choice; the overlay keeps the trace history.
+
+**Request body**
+
+```json
+{ "visible": true, "driverId": 1 }
+```
+
+| Field      | Type             | Notes                                        |
+| ---------- | ---------------- | -------------------------------------------- |
+| `visible`  | `boolean`        | Optional.                                    |
+| `driverId` | `number \| null` | Optional. `null` clears the selected driver. |
+
+**Response `200`** — same shape as `POST /overlay/standings`.
+**Response `400`** — `visible` is not a boolean, or `driverId` is not a number or null.
 
 ---
 
@@ -692,6 +714,7 @@ Sent at `BROADCAST_HZ` (default 20 Hz).
     driverTelemetry: { visible: boolean; driverId: number | null };
     trackMap:       { visible: boolean };
     fuelCompare:    { visible: boolean; driverIds: number[] };
+    inputTelemetry: { visible: boolean; driverId: number | null };
   };
 }
 ```

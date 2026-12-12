@@ -203,6 +203,12 @@ export interface DriverTelemetryOverlay {
   driverId: number | null;
 }
 
+/** Single-driver input trace: throttle/brake/steering history, pedals, gear, speed, wheel */
+export interface InputTelemetryOverlay {
+  visible: boolean;
+  driverId: number | null;
+}
+
 export interface TrackMapOverlay {
   visible: boolean;
 }
@@ -221,6 +227,7 @@ export interface OverlayState {
   driverTelemetry: DriverTelemetryOverlay;
   trackMap: TrackMapOverlay;
   fuelCompare: FuelCompareOverlay;
+  inputTelemetry: InputTelemetryOverlay;
 }
 
 // ── Broadcasts ────────────────────────────────────────────────────────────────
