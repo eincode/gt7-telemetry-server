@@ -20,6 +20,11 @@ export function onRaceStart(trackId: string) {
   gapEngine = new GapEngine(ruler);
 }
 
+/** No session, or one without a track (recording): nothing to measure gaps on. */
+export function clearGapEngine() {
+  gapEngine = null;
+}
+
 export function getGapEngine() {
   return gapEngine;
 }

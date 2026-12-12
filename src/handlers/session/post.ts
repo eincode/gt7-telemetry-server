@@ -5,7 +5,7 @@ import * as sectorTracker from "../../sector-tracker";
 import * as session from "../../session";
 import { loadTrack } from "../../track";
 import type { RosterEntry, SessionMode } from "../../types";
-import { MAX_DRIVERS, VALID_MODES, onRaceStart } from "../shared";
+import { MAX_DRIVERS, VALID_MODES, clearGapEngine, onRaceStart } from "../shared";
 
 export default function handler(req: Request, res: Response) {
   const {
@@ -56,6 +56,9 @@ export default function handler(req: Request, res: Response) {
       res.status(400).json({ error: (err as Error).message });
       return;
     }
+  } else {
+    // The previous session's engine would keep its drivers and track.
+    clearGapEngine();
   }
 
   drivers.clearDrivers();

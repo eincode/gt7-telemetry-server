@@ -1,7 +1,8 @@
 import type { Request, Response } from "express";
+import * as drivers from "../../../drivers";
 import * as session from "../../../session";
 import type { SessionMode } from "../../../types";
-import { VALID_MODES } from "../../shared";
+import { VALID_MODES, getGapEngine } from "../../shared";
 
 export default function handler(req: Request, res: Response) {
   const s = session.getSession();
@@ -18,6 +19,12 @@ export default function handler(req: Request, res: Response) {
     return;
   }
 
+  // Finished state is race-only: leaving (or re-entering) race mode must not
+  // keep drivers frozen at the chequered flag.
+  if (s.mode !== mode) {
+    drivers.clearFinishState();
+    getGapEngine()?.reset();
+  }
   session.setMode(mode as SessionMode);
   res.json({ ok: true, mode });
 }

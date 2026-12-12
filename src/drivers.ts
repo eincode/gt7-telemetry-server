@@ -104,6 +104,16 @@ export function getAllDrivers(): DriverState[] {
   return Array.from(drivers.values());
 }
 
+// Forget every driver's frozen finish-line score and gaps, so a finish from an
+// earlier race isn't reused when the next one ends.
+export function clearFinishState(): void {
+  for (const d of drivers.values()) {
+    d.frozenScore = null;
+    d.frozenGapToLeader = null;
+    d.frozenGapToAhead = null;
+  }
+}
+
 // Close the driver's socket, revoke their token and drop their state, so they
 // read as never-joined until they join again.
 export function removeDriver(driverId: number): void {

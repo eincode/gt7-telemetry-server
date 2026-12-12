@@ -55,6 +55,26 @@ export class GapEngine {
     }
   }
 
+  /**
+   * Forget a driver removed from the session, so they drop out of standings.
+   * Finish order and the race clock are race-wide and stay as they are.
+   */
+  removeDriver(driverId: string): void {
+    this.drivers.delete(driverId);
+  }
+
+  /**
+   * Forget every driver's progress, finish order and the race clock, as at a
+   * new race. A finished DriverProgress ignores all further packets, so this is
+   * the only way out of the finished state. Drivers re-arm at their next line
+   * crossing.
+   */
+  reset(): void {
+    this.drivers.clear();
+    this.finishCounter = 0;
+    this.raceStartTime = null;
+  }
+
   totalTimeFor(progress: DriverProgress): number | null {
     if (this.raceStartTime === null || !progress.armed) return null;
     const end = progress.finishTime ?? progress.lastTimestamp;
