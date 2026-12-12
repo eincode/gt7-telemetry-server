@@ -207,6 +207,12 @@ export interface TrackMapOverlay {
   visible: boolean;
 }
 
+/** Fuel comparison cards; the same driver may appear more than once. */
+export interface FuelCompareOverlay {
+  visible: boolean;
+  driverIds: number[]; // 0–3 entries
+}
+
 export interface OverlayState {
   standings: StandingsOverlay;
   sector: SectorOverlay;
@@ -214,6 +220,7 @@ export interface OverlayState {
   driverShowcase: DriverShowcaseOverlay;
   driverTelemetry: DriverTelemetryOverlay;
   trackMap: TrackMapOverlay;
+  fuelCompare: FuelCompareOverlay;
 }
 
 // ── Broadcasts ────────────────────────────────────────────────────────────────

@@ -6,6 +6,7 @@ import type {
   DriverShowcaseOverlay,
   DriverTelemetryOverlay,
   TrackMapOverlay,
+  FuelCompareOverlay,
 } from './types';
 
 // ── Singleton state ───────────────────────────────────────────────────────────
@@ -17,6 +18,7 @@ let _state: OverlayState = {
   driverShowcase: { visible: false, driverId: null },
   driverTelemetry: { visible: false, driverId: null },
   trackMap:       { visible: false },
+  fuelCompare:    { visible: false, driverIds: [] },
 };
 
 // ── Snapshot (deep-enough copy to prevent external mutation) ──────────────────
@@ -29,6 +31,7 @@ export function getOverlayState(): OverlayState {
     driverShowcase: { ..._state.driverShowcase },
     driverTelemetry: { ..._state.driverTelemetry },
     trackMap:       { ..._state.trackMap },
+    fuelCompare:    { ..._state.fuelCompare,  driverIds: [..._state.fuelCompare.driverIds] },
   };
 }
 
@@ -69,5 +72,14 @@ export function setDriverTelemetry(patch: Partial<DriverTelemetryOverlay>): Over
 
 export function setTrackMap(patch: Partial<TrackMapOverlay>): OverlayState {
   _state.trackMap = { ..._state.trackMap, ...patch };
+  return getOverlayState();
+}
+
+export function setFuelCompare(patch: Partial<FuelCompareOverlay>): OverlayState {
+  _state.fuelCompare = {
+    ..._state.fuelCompare,
+    ...patch,
+    driverIds: patch.driverIds ? [...patch.driverIds] : _state.fuelCompare.driverIds,
+  };
   return getOverlayState();
 }

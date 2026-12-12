@@ -305,7 +305,8 @@ Read the current overlay visibility state.
   "carTelemetry": { "visible": false, "driverIds": [] },
   "driverShowcase": { "visible": false, "driverId": null },
   "driverTelemetry": { "visible": false, "driverId": null },
-  "trackMap": { "visible": false }
+  "trackMap": { "visible": false },
+  "fuelCompare": { "visible": false, "driverIds": [] }
 }
 ```
 
@@ -338,7 +339,8 @@ Toggle the standings overlay, choose where its order comes from and which value 
     "carTelemetry": { "visible": false, "driverIds": [] },
     "driverShowcase": { "visible": false, "driverId": null },
     "driverTelemetry": { "visible": false, "driverId": null },
-    "trackMap": { "visible": false }
+    "trackMap": { "visible": false },
+    "fuelCompare": { "visible": false, "driverIds": [] }
   }
 }
 ```
@@ -445,6 +447,29 @@ Toggle the track map overlay, which draws the active track and every driver's li
 
 **Response `200`** — same shape as `POST /overlay/standings`.
 **Response `400`** — `visible` is not a boolean.
+
+---
+
+### `POST /overlay/fuel-compare`
+
+Toggle the fuel comparison overlay and optionally set which drivers get a card. Cards appear in `driverIds` order. The same driver ID may appear more than once. The relay doesn't check IDs against the roster.
+
+**Request body**
+
+```json
+{
+  "visible": true,
+  "driverIds": [1, 3, 1]
+}
+```
+
+| Field       | Type       | Notes                                                                          |
+| ----------- | ---------- | ------------------------------------------------------------------------------ |
+| `visible`   | `boolean`  | Optional.                                                                      |
+| `driverIds` | `number[]` | Optional. 0–3 entries, one card each; `[]` clears the cards. Repeats allowed.  |
+
+**Response `200`** — same shape as `POST /overlay/standings`.
+**Response `400`** — `visible` is not a boolean, or `driverIds` is not an array of 0–3 numbers.
 
 ---
 
@@ -666,6 +691,7 @@ Sent at `BROADCAST_HZ` (default 20 Hz).
     driverShowcase: { visible: boolean; driverId: number | null };
     driverTelemetry: { visible: boolean; driverId: number | null };
     trackMap:       { visible: boolean };
+    fuelCompare:    { visible: boolean; driverIds: number[] };
   };
 }
 ```
