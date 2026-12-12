@@ -1,5 +1,6 @@
 import * as drivers from './drivers';
 import * as sectorTracker from './sector-tracker';
+import * as pitTracker from './pit-tracker';
 import * as session from './session';
 import { getTrack, setTrack } from './track';
 import { broadcast } from './broadcaster';
@@ -229,6 +230,7 @@ function tickDriver(
 export function startMockSimulation(broadcastHz: number): void {
   drivers.clearDrivers();
   sectorTracker.clearAll();
+  pitTracker.clearAll();
 
   const loadedTrack = getTrack();
   const track       = loadedTrack ?? buildSyntheticTrack();

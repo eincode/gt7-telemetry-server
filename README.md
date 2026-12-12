@@ -688,7 +688,9 @@ Computed server-side each broadcast tick from telemetry + sector tracking.
   gapToLeader:  number;    // seconds behind P1 (see mode table below)
   gapToAhead:   number;    // seconds behind the driver directly ahead
   arcFraction:  number;    // 0.0–1.0 position along the ideal line
-  pitted:       boolean;   // true when speed < ~10 km/h
+  pitted:       boolean;   // in the pit lane: from pit entry until back above 80 km/h (see src/pit-tracker.ts); race mode only, always false otherwise
+  pitStops:     number;    // pit entries this session
+  pitTimeMs:    number;    // while pitted: ms since pit entry; otherwise the last stop's duration (0 if none)
 
   // One entry per sector (length = raceState.sectorCount)
   currentSector:  number;          // 0-indexed sector the driver is currently in (resets to 0 at each lap)

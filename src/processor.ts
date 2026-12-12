@@ -1,4 +1,5 @@
 import type { DriverState } from "./drivers";
+import * as pitTracker from "./pit-tracker";
 import * as sectorTracker from "./sector-tracker";
 import { hasFinishedRace } from "./v2/driver-progress";
 import { getTrack } from "./track";
@@ -25,6 +26,8 @@ function nullDerived(sectorCount: number): Derived {
     sectorStartLapT: 0,
     arcFraction: 0,
     pitted: false,
+    pitStops: 0,
+    pitTimeMs: 0,
   };
 }
 
@@ -172,7 +175,9 @@ export function buildDriverBroadcasts(
         currentSector: st?.currentSector ?? 0,
         sectorStartLapT: st?.sectorStartLapT ?? 0,
         arcFraction: st?.arcFraction ?? 0,
-        pitted: tel.speed < 3, // ~10 km/h threshold
+        pitted: pitTracker.isInPit(d.id),
+        pitStops: pitTracker.getPitStops(d.id),
+        pitTimeMs: pitTracker.getPitTimeMs(d.id, performance.now()),
       };
     }
 

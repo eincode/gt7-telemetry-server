@@ -237,7 +237,9 @@ The frozen fields live on `DriverState` and are initialized to `null` (unset). T
 | `bestLapSectors` | Per-sector ms from the driver's fastest lap in the current mode |
 | `currentSector` | 0-indexed sector the driver is currently in |
 | `arcFraction` | 0.0–1.0 position along the ideal line |
-| `pitted` | `true` when speed < 3 m/s (~10 km/h) |
+| `pitted` | `true` from pit entry (speed snaps to 0 km/h, or to 30/40/50/60/70/80 km/h in 2nd gear on full-animation tracks) until speed stays above 80 km/h; see `src/pit-tracker.ts`. Race mode only: `pitted`/`pitStops`/`pitTimeMs` stay false/0 in practice and qualifying, and reset when the mode changes. Not detected before the start (lap 0); a restart (lap count going back) resets the driver |
+| `pitStops` | Pit entries this session |
+| `pitTimeMs` | While `pitted`: ms since pit entry; otherwise the last stop's duration (0 if none) |
 
 ### RaceState (sent in every `StateBroadcast`)
 

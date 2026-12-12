@@ -4,6 +4,7 @@ import { getGapEngine } from "./handlers/shared";
 import * as packetRecorder from "./replay/recorder";
 import * as sectorTracker from "./sector-tracker";
 import * as packetClock from "./packet-clock";
+import * as pitTracker from "./pit-tracker";
 import * as session from "./session";
 import { getTrack } from "./track";
 import type { DriverPacket } from "./types";
@@ -19,7 +20,19 @@ export function ingestPacket(
 
   drivers.updatePacket(state, packet);
 
+  const mode = session.getSession()?.mode;
   const nowMs = performance.now();
+  // Pit stops only matter in a race; practice and qualifying never pit-track.
+  if (mode === "race") {
+    pitTracker.update(
+      state.id,
+      packet.speed,
+      packet.gears & 0x0f,
+      packet.lapCount,
+      nowMs,
+    );
+  }
+
   // Gaps compare when two cars passed the same point, so they need the game's
   // clock, not arrival time — see packet-clock.ts.
   const timestamp = packetClock.packetTime(state.id, packet.packetId, nowMs / 1000);
@@ -35,7 +48,7 @@ export function ingestPacket(
         totalLaps: state.telemetry?.totalLaps,
       },
       timestamp,
-      session.getSession()?.mode ?? "practice",
+      mode ?? "practice",
     );
   }
 
@@ -48,7 +61,7 @@ export function ingestPacket(
       packet.currentLap,
       packet.lapCount,
       packet.lastLaptime,
-      session.getSession()?.mode,
+      mode,
     );
   }
 }

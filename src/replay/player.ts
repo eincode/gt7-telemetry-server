@@ -5,6 +5,7 @@ import { onRaceStart } from "../handlers/shared";
 import { ingestPacket } from "../ingest";
 import * as sectorTracker from "../sector-tracker";
 import * as packetClock from "../packet-clock";
+import * as pitTracker from "../pit-tracker";
 import * as session from "../session";
 import type { DriverPacket, RosterEntry, Session } from "../types";
 import * as packetRecorder from "./recorder";
@@ -65,6 +66,7 @@ export function start(trackId: string, labels: string[], staggerMs: number): Ses
   packetRecorder.cancelAll();
   drivers.clearDrivers();
   sectorTracker.clearAll();
+  pitTracker.clearAll();
   packetClock.clearAll();
 
   const roster: RosterEntry[] = labels.map((label, i) => ({

@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import * as sectorTracker from "../../../sector-tracker";
+import * as pitTracker from "../../../pit-tracker";
 import * as session from "../../../session";
 import { loadTrack } from "../../../track";
 import { onRaceStart } from "../../shared";
@@ -26,6 +27,7 @@ export default function handler(req: Request, res: Response) {
       return;
     }
     sectorTracker.clearAll();
+    pitTracker.clearAll();
   }
 
   session.setTrackId(trackId.trim());
