@@ -691,6 +691,8 @@ Computed server-side each broadcast tick from telemetry + sector tracking.
   pitted:       boolean;   // in the pit lane: from pit entry until back above 80 km/h (see src/pit-tracker.ts); race mode only, always false otherwise
   pitStops:     number;    // pit entries this session
   pitTimeMs:    number;    // while pitted: ms since pit entry; otherwise the last stop's duration (0 if none)
+  topSpeed:     number;    // m/s, highest speed this session, all modes (see src/top-speed-tracker.ts); 0 until a packet is seen.
+                           // Resets on new session, mode change, track change and driver removal (not when lapCount goes back)
 
   // One entry per sector (length = raceState.sectorCount)
   currentSector:  number;          // 0-indexed sector the driver is currently in (resets to 0 at each lap)

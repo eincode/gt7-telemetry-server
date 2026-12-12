@@ -87,6 +87,7 @@ export interface Derived {
   pitted: boolean; // in the pit lane, from pit entry until back above 80 km/h (race mode only)
   pitStops: number; // pit entries this session
   pitTimeMs: number; // while pitted: elapsed since pit entry; otherwise the last stop's duration (0 if none)
+  topSpeed: number; // m/s, highest speed this session (all modes); 0 until a packet is seen
 }
 
 /**

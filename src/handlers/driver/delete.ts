@@ -6,6 +6,7 @@ import * as sectorTracker from "../../sector-tracker";
 import { getGapEngine } from "../shared";
 import * as packetClock from "../../packet-clock";
 import * as pitTracker from "../../pit-tracker";
+import * as topSpeedTracker from "../../top-speed-tracker";
 import * as session from "../../session";
 
 export default function handler(req: Request, res: Response) {
@@ -29,6 +30,7 @@ export default function handler(req: Request, res: Response) {
   drivers.removeDriver(driverId);
   sectorTracker.clearDriver(driverId);
   pitTracker.clearDriver(driverId);
+  topSpeedTracker.clearDriver(driverId);
   packetClock.clearDriver(driverId);
   getGapEngine()?.removeDriver(String(driverId));
   packetRecorder.cancel(driverId);

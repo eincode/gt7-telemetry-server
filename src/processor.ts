@@ -1,5 +1,6 @@
 import type { DriverState } from "./drivers";
 import * as pitTracker from "./pit-tracker";
+import * as topSpeedTracker from "./top-speed-tracker";
 import * as sectorTracker from "./sector-tracker";
 import { hasFinishedRace } from "./v2/driver-progress";
 import { getTrack } from "./track";
@@ -28,6 +29,7 @@ function nullDerived(sectorCount: number): Derived {
     pitted: false,
     pitStops: 0,
     pitTimeMs: 0,
+    topSpeed: 0,
   };
 }
 
@@ -178,6 +180,7 @@ export function buildDriverBroadcasts(
         pitted: pitTracker.isInPit(d.id),
         pitStops: pitTracker.getPitStops(d.id),
         pitTimeMs: pitTracker.getPitTimeMs(d.id, performance.now()),
+        topSpeed: topSpeedTracker.getTopSpeed(d.id),
       };
     }
 

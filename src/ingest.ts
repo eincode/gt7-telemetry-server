@@ -5,6 +5,7 @@ import * as packetRecorder from "./replay/recorder";
 import * as sectorTracker from "./sector-tracker";
 import * as packetClock from "./packet-clock";
 import * as pitTracker from "./pit-tracker";
+import * as topSpeedTracker from "./top-speed-tracker";
 import * as session from "./session";
 import { getTrack } from "./track";
 import type { DriverPacket } from "./types";
@@ -19,6 +20,7 @@ export function ingestPacket(
   if (opts.record !== false) packetRecorder.onPacket(state.id, packet);
 
   drivers.updatePacket(state, packet);
+  topSpeedTracker.update(state.id, packet.speed); // all modes, unlike pit tracking
 
   const mode = session.getSession()?.mode;
   const nowMs = performance.now();

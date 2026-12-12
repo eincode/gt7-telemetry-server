@@ -1,6 +1,7 @@
 import * as drivers from './drivers';
 import * as sectorTracker from './sector-tracker';
 import * as pitTracker from './pit-tracker';
+import * as topSpeedTracker from './top-speed-tracker';
 import * as session from './session';
 import { getTrack, setTrack } from './track';
 import { broadcast } from './broadcaster';
@@ -13,7 +14,7 @@ const TOTAL_LAPS    = 5;
 const STAGGER       = 0.025;   // arcFrac gap between grid slots
 const FUEL_CAPACITY = 60.0;    // litres
 const NUM_GEARS     = 6;
-const MAX_SPEED_MS  = 50.0;    // m/s ceiling for gear model
+const MAX_SPEED_MS  = 90.0;    // m/s ceiling for gear model (above the fastest mock peak, ~83 m/s)
 const SIN_CYCLES    = 3;       // braking zones per lap
 const MIN_RPM       = 800;
 const REDLINE_RPM   = 8000;
@@ -52,13 +53,18 @@ const PACE_CONFIGS: PaceConfig[] = [
 ];
 
 // ── Synthetic track fallback ───────────────────────────────────────────────────
-// A degenerate 1000 m straight with 3 equal sectors.
+// A degenerate straight with 3 equal sectors.
 // Satisfies the full ComputedTrack interface so sectorTracker.update() works
 // identically whether a real track is loaded or not.
+// Its length sets the mock's speeds (pace = length / lap time; the lap time is
+// fixed): 5 km in 80 s gives peaks of ~75–83 m/s, different per driver, like a
+// real track. Lap times, positions and gaps don't depend on it.
+const SYNTH_LENGTH_M = 5000;
 
 function buildSyntheticTrack(): ComputedTrack {
   const N = 500;
-  const line: Vec3[] = Array.from({ length: N }, (_, i) => [i * (1000 / (N - 1)), 0, 0]);
+  const L = SYNTH_LENGTH_M;
+  const line: Vec3[] = Array.from({ length: N }, (_, i) => [i * (L / (N - 1)), 0, 0]);
 
   return {
     id:          'synthetic',
@@ -67,10 +73,10 @@ function buildSyntheticTrack(): ComputedTrack {
     idealLine:   line,
     leftLine:    line.map(([x]) => [x,  10, 0] as Vec3),
     rightLine:   line.map(([x]) => [x, -10, 0] as Vec3),
-    arcLengthM:  1000,
+    arcLengthM:  L,
     sectorBoundaries: [
-      { arcFraction: 1 / 3, position: [1000 / 3, 0, 0], normal: [1, 0, 0], leftEdge: [1000 / 3,  10, 0], rightEdge: [1000 / 3, -10, 0] },
-      { arcFraction: 2 / 3, position: [2000 / 3, 0, 0], normal: [1, 0, 0], leftEdge: [2000 / 3,  10, 0], rightEdge: [2000 / 3, -10, 0] },
+      { arcFraction: 1 / 3, position: [L / 3, 0, 0],     normal: [1, 0, 0], leftEdge: [L / 3,      10, 0], rightEdge: [L / 3,     -10, 0] },
+      { arcFraction: 2 / 3, position: [2 * L / 3, 0, 0], normal: [1, 0, 0], leftEdge: [2 * L / 3,  10, 0], rightEdge: [2 * L / 3, -10, 0] },
     ],
     sectorTimesMs: [26667, 26667, 26667],
     computedAt:    new Date().toISOString(),
@@ -222,6 +228,7 @@ function tickDriver(
   };
 
   drivers.updatePacket(driverState, packet);
+  topSpeedTracker.update(sim.driverId, speed);
   sectorTracker.update(sim.driverId, track, pos, currentLapMs, sim.lapCount, sim.lastLaptime, mode);
 }
 
@@ -231,6 +238,7 @@ export function startMockSimulation(broadcastHz: number): void {
   drivers.clearDrivers();
   sectorTracker.clearAll();
   pitTracker.clearAll();
+  topSpeedTracker.clearAll();
 
   const loadedTrack = getTrack();
   const track       = loadedTrack ?? buildSyntheticTrack();
