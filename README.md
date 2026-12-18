@@ -307,7 +307,8 @@ Read the current overlay visibility state.
   "driverTelemetry": { "visible": false, "driverId": null },
   "trackMap": { "visible": false },
   "fuelCompare": { "visible": false, "driverIds": [] },
-  "inputTelemetry": { "visible": false, "driverId": null }
+  "inputTelemetry": { "visible": false, "driverId": null },
+  "focus": { "driverId": null }
 }
 ```
 
@@ -342,7 +343,8 @@ Toggle the standings overlay, choose where its order comes from and which value 
     "driverTelemetry": { "visible": false, "driverId": null },
     "trackMap": { "visible": false },
     "fuelCompare": { "visible": false, "driverIds": [] },
-    "inputTelemetry": { "visible": false, "driverId": null }
+    "inputTelemetry": { "visible": false, "driverId": null },
+    "focus": { "driverId": null }
   }
 }
 ```
@@ -492,6 +494,25 @@ Toggle the input telemetry overlay for one driver: a scrolling trace of throttle
 
 **Response `200`** — same shape as `POST /overlay/standings`.
 **Response `400`** — `visible` is not a boolean, or `driverId` is not a number or null.
+
+---
+
+### `POST /overlay/focus`
+
+Record the driver the PS5 camera now focuses. The director page posts it each time it focuses a driver; the Modern track map draws that car's arrow red (the leader's when this is `null` or the driver isn't on the map). Not a panel: there is no `visible`.
+
+**Request body**
+
+```json
+{ "driverId": 3 }
+```
+
+| Field      | Type             | Notes                       |
+| ---------- | ---------------- | --------------------------- |
+| `driverId` | `number \| null` | Required. `null` clears it. |
+
+**Response `200`** — same shape as `POST /overlay/standings`.
+**Response `400`** — `driverId` is missing, or not a number or null.
 
 ---
 
@@ -715,6 +736,7 @@ Sent at `BROADCAST_HZ` (default 20 Hz).
     trackMap:       { visible: boolean };
     fuelCompare:    { visible: boolean; driverIds: number[] };
     inputTelemetry: { visible: boolean; driverId: number | null };
+    focus:          { driverId: number | null };  // camera's focused driver (director page); not a panel
   };
 }
 ```

@@ -211,6 +211,11 @@ export interface InputTelemetryOverlay {
   driverId: number | null;
 }
 
+/** The driver the PS5 camera now focuses (director page). Not a panel; the Modern track map highlights it. */
+export interface FocusOverlay {
+  driverId: number | null;
+}
+
 export interface TrackMapOverlay {
   visible: boolean;
 }
@@ -230,6 +235,7 @@ export interface OverlayState {
   trackMap: TrackMapOverlay;
   fuelCompare: FuelCompareOverlay;
   inputTelemetry: InputTelemetryOverlay;
+  focus: FocusOverlay;
 }
 
 // ── Broadcasts ────────────────────────────────────────────────────────────────

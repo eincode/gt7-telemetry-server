@@ -8,6 +8,7 @@ import type {
   TrackMapOverlay,
   FuelCompareOverlay,
   InputTelemetryOverlay,
+  FocusOverlay,
 } from './types';
 
 // ── Singleton state ───────────────────────────────────────────────────────────
@@ -21,6 +22,7 @@ let _state: OverlayState = {
   trackMap:       { visible: false },
   fuelCompare:    { visible: false, driverIds: [] },
   inputTelemetry: { visible: false, driverId: null },
+  focus:          { driverId: null },
 };
 
 // ── Snapshot (deep-enough copy to prevent external mutation) ──────────────────
@@ -35,6 +37,7 @@ export function getOverlayState(): OverlayState {
     trackMap:       { ..._state.trackMap },
     fuelCompare:    { ..._state.fuelCompare,  driverIds: [..._state.fuelCompare.driverIds] },
     inputTelemetry: { ..._state.inputTelemetry },
+    focus:          { ..._state.focus },
   };
 }
 
@@ -89,5 +92,10 @@ export function setFuelCompare(patch: Partial<FuelCompareOverlay>): OverlayState
 
 export function setInputTelemetry(patch: Partial<InputTelemetryOverlay>): OverlayState {
   _state.inputTelemetry = { ..._state.inputTelemetry, ...patch };
+  return getOverlayState();
+}
+
+export function setFocus(patch: Partial<FocusOverlay>): OverlayState {
+  _state.focus = { ..._state.focus, ...patch };
   return getOverlayState();
 }
