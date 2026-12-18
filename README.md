@@ -86,6 +86,52 @@ Tap one key on the PS5 (GT7 spectator camera control). Writes a single byte at 1
 
 ---
 
+### `POST /messages`
+
+Send a race-director message to drivers. The server forwards it as a JSON text frame over each target driver's `/driver` WebSocket.
+
+**Request body**
+
+```json
+{ "level": "warning", "body": "Track limits, turn 3", "to": [1, 3] }
+```
+
+| Field   | Type                  | Notes                                                                 |
+| ------- | --------------------- | --------------------------------------------------------------------- |
+| `level` | `string`              | Required. `"info"`, `"warning"` or `"penalty"`.                       |
+| `body`  | `string`              | Required. Trimmed; must be 1–200 characters after trimming.           |
+| `to`    | `"all" \| number[]`   | Required. `"all"` = every driver in the session roster, or a non-empty array of integer driver IDs from the roster (duplicates are sent once). |
+
+**Response `200`**
+
+```json
+{
+  "ok": true,
+  "message": {
+    "id": "6f1c2a9e-...",
+    "level": "warning",
+    "body": "Track limits, turn 3",
+    "sentAt": 1766050000000
+  },
+  "delivered": [1],
+  "offline": [3]
+}
+```
+
+`delivered` — targets whose `/driver` socket was open and the send succeeded. `offline` — every other target (not connected, or a mock driver, which has no socket). **Offline drivers are not queued**: they never receive the message, even if they connect later.
+
+**Response `400`** — `{ "ok": false, "error": "<reason>" }`: no active session, invalid `level`, `body` not a string / empty after trimming / longer than 200 characters, `to` neither `"all"` nor a non-empty array of integer IDs, or an ID not in the session roster. Nothing is sent.
+
+**Driver frame** — each target driver receives one text frame:
+
+```json
+{ "type": "message", "message": { "id": "6f1c2a9e-...", "level": "warning", "body": "Track limits, turn 3", "sentAt": 1766050000000 } }
+```
+
+The target list is not included. Clients that parse text frames as ack counts (`Number(...)`) see `NaN` and ignore it.
+
+---
+
 ### `POST /session`
 
 Create a new session with a driver roster. Clears any existing session and resets sector tracking. Broadcasts a `roster` message to all connected overlay clients.
@@ -651,6 +697,8 @@ Send each GT7 UDP telemetry datagram from the PS5 as one **binary** frame, still
 ```
 ws://localhost:3000/driver?token=3f4a1b2c-...
 ```
+
+The server sends text frames back: after every frame received, the running frame count as a bare number (the ack), and race-director messages as JSON `{ "type": "message", "message": DriverMessage }` (see `POST /messages`).
 
 Close codes:
 

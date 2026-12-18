@@ -21,6 +21,7 @@ import directorCommandPost from "./handlers/director-command/post";
 import driverWssMessage from "./handlers/driverWebsocket/message";
 import driversGet from "./handlers/drivers/get";
 import healthGet from "./handlers/health/get";
+import messagesPost from "./handlers/messages/post";
 import overlayCarTelemetryPost from "./handlers/overlay/car-telemetry/post";
 import overlayDriverShowcasePost from "./handlers/overlay/driver-showcase/post";
 import overlayDriverTelemetryPost from "./handlers/overlay/driver-telemetry/post";
@@ -116,9 +117,10 @@ app.post("/replay/stop", replayStopPost);
 
 app.get("/drivers", driversGet);
 
-// ── Director (PS5 camera keys over serial) ───────────────────────────────────
+// ── Director (PS5 camera keys over serial, driver messages) ──────────────────
 
 app.post("/director-command", directorCommandPost);
+app.post("/messages", messagesPost);
 
 app.get("/tracks", tracksGet);
 app.get("/tracks/:id/map", trackMapGet);
@@ -283,6 +285,7 @@ httpServer.listen(PORT, "0.0.0.0", () => {
   console.log("");
   console.log("  Director");
   console.log(`    POST /director-command  tap a camera key on the PS5 via serial (key)`);
+  console.log(`    POST /messages          send a message to drivers (level, body, to)`);
   console.log("");
   console.log("  Utilities");
   console.log(`    GET  /recorder          recording session setup page`);

@@ -255,3 +255,21 @@ export interface RosterBroadcast {
 }
 
 export type OverlayMessage = StateBroadcast | RosterBroadcast;
+
+// ── Race-director messages ────────────────────────────────────────────────────
+
+export type MessageLevel = "info" | "warning" | "penalty";
+
+/** A director message, as sent to drivers and returned by `POST /messages`. */
+export interface DriverMessage {
+  id: string; // uuid
+  level: MessageLevel;
+  body: string;
+  sentAt: number; // Unix ms
+}
+
+/** Text frame sent to each target driver over their `/driver` WebSocket. */
+export interface DriverMessageFrame {
+  type: "message";
+  message: DriverMessage;
+}
