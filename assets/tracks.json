@@ -54,6 +54,20 @@
     ]
   },
   {
+    "id": "le-mans",
+    "name": "Circuit de la Sarthe",
+    "country": "France",
+    "imagePath": "/assets/track/le-mans.png",
+    "layouts": [
+      {
+        "id": "lemans",
+        "name": "Full Course",
+        "totalLength": 13534,
+        "totalSectors": 7
+      }
+    ]
+  },
+  {
     "id": "spa",
     "name": "Circuit de Spa-Francorchamps",
     "country": "Belgium",
