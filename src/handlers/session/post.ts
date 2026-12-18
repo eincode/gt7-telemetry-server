@@ -9,7 +9,13 @@ import * as topSpeedTracker from "../../top-speed-tracker";
 import * as session from "../../session";
 import { loadTrack } from "../../track";
 import type { RosterEntry, SessionMode } from "../../types";
-import { MAX_DRIVERS, VALID_MODES, clearGapEngine, onRaceStart } from "../shared";
+import {
+  MAX_DRIVERS,
+  VALID_MODES,
+  clearGapEngine,
+  onRaceStart,
+  parseEnduranceDuration,
+} from "../shared";
 
 export default function handler(req: Request, res: Response) {
   const {
@@ -17,11 +23,13 @@ export default function handler(req: Request, res: Response) {
     mode = "practice",
     trackId,
     isRecording = false,
+    durationMinutes,
   } = req.body as {
     roster?: RosterEntry[];
     mode?: unknown;
     trackId?: unknown;
     isRecording?: unknown;
+    durationMinutes?: unknown;
   };
 
   if (typeof trackId !== "string" || trackId.trim() === "") {
@@ -49,6 +57,15 @@ export default function handler(req: Request, res: Response) {
       .status(400)
       .json({ error: `mode must be one of: ${VALID_MODES.join(", ")}` });
     return;
+  }
+  let enduranceDurationMs: number | null = null;
+  if (mode === "endurance") {
+    const duration = parseEnduranceDuration(durationMinutes);
+    if ("error" in duration) {
+      res.status(400).json({ error: duration.error });
+      return;
+    }
+    enduranceDurationMs = duration.ms;
   }
 
   // Only load track when this is not a recording session — the track may not exist yet
@@ -82,6 +99,7 @@ export default function handler(req: Request, res: Response) {
     mode as SessionMode,
     trackId.trim(),
     isRecording === true,
+    enduranceDurationMs,
   );
   broadcast({ type: "roster", session: s, roster: s.roster });
   res.status(201).json({ session: s });

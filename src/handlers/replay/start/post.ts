@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import * as replay from "../../../replay/player";
 import { isValidName } from "../../../replay/storage";
-import { MAX_DRIVERS } from "../../shared";
+import { MAX_DRIVERS, parseEnduranceDuration } from "../../shared";
 
 export default function handler(req: Request, res: Response) {
   if (process.env.MOCK === "true") {
@@ -9,10 +9,18 @@ export default function handler(req: Request, res: Response) {
     return;
   }
 
-  const { trackId, runs, staggerMs = replay.DEFAULT_STAGGER_MS } = req.body as {
+  const {
+    trackId,
+    runs,
+    staggerMs = replay.DEFAULT_STAGGER_MS,
+    mode = "race",
+    durationMinutes,
+  } = req.body as {
     trackId?: unknown;
     runs?: unknown;
     staggerMs?: unknown;
+    mode?: unknown;
+    durationMinutes?: unknown;
   };
   if (!isValidName(trackId)) {
     res.status(400).json({ error: "trackId (string) required" });
@@ -39,8 +47,22 @@ export default function handler(req: Request, res: Response) {
     return;
   }
 
+  if (mode !== "race" && mode !== "endurance") {
+    res.status(400).json({ error: "mode must be one of: race, endurance" });
+    return;
+  }
+  let enduranceDurationMs: number | null = null;
+  if (mode === "endurance") {
+    const duration = parseEnduranceDuration(durationMinutes);
+    if ("error" in duration) {
+      res.status(400).json({ error: duration.error });
+      return;
+    }
+    enduranceDurationMs = duration.ms;
+  }
+
   try {
-    const session = replay.start(trackId, runs as string[], staggerMs);
+    const session = replay.start(trackId, runs as string[], staggerMs, mode, enduranceDurationMs);
     res.status(201).json({ session, replay: replay.status() });
   } catch (err) {
     res.status(400).json({ error: (err as Error).message });

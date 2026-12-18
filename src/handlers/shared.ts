@@ -7,8 +7,28 @@ import {
   calibrateSectors,
 } from "../v2/utils/projection";
 
-export const VALID_MODES: SessionMode[] = ["race", "qualifying", "practice"];
+export const VALID_MODES: SessionMode[] = ["race", "qualifying", "practice", "endurance"];
 export const MAX_DRIVERS = 16;
+
+/** 24 hours. */
+const MAX_ENDURANCE_MINUTES = 1440;
+
+/** Endurance race length from a request's `durationMinutes`, or the 400 message. */
+export function parseEnduranceDuration(
+  durationMinutes: unknown,
+): { ms: number } | { error: string } {
+  if (
+    typeof durationMinutes !== "number" ||
+    !Number.isInteger(durationMinutes) ||
+    durationMinutes < 1 ||
+    durationMinutes > MAX_ENDURANCE_MINUTES
+  ) {
+    return {
+      error: `durationMinutes (integer 1–${MAX_ENDURANCE_MINUTES}) required for endurance mode`,
+    };
+  }
+  return { ms: durationMinutes * 60_000 };
+}
 
 let gapEngine: GapEngine | null = null;
 

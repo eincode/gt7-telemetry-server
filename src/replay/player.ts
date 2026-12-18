@@ -8,7 +8,7 @@ import * as packetClock from "../packet-clock";
 import * as pitTracker from "../pit-tracker";
 import * as topSpeedTracker from "../top-speed-tracker";
 import * as session from "../session";
-import type { DriverPacket, RosterEntry, Session } from "../types";
+import type { DriverPacket, RosterEntry, Session, SessionMode } from "../types";
 import * as packetRecorder from "./recorder";
 import { loadRun } from "./storage";
 import { RACE_LAPS, type RunRecording } from "./types";
@@ -20,6 +20,8 @@ import { RACE_LAPS, type RunRecording } from "./types";
 // lapCount 0 before the line then 1…RACE_LAPS (RACE_LAPS+1 once finished),
 // totalLaps = RACE_LAPS, lap times recomputed from the run itself, and
 // RaceStartPosition / preRaceNumCars set from the replay's live order.
+// As an endurance race, totalLaps is 0 like a GT7 timed race; each run still
+// stops at its recorded finish.
 
 export const DEFAULT_STAGGER_MS = 300;
 const TICK_MS = 8;
@@ -50,7 +52,13 @@ export function isRunning(): boolean {
   return current?.timer != null;
 }
 
-export function start(trackId: string, labels: string[], staggerMs: number): Session {
+export function start(
+  trackId: string,
+  labels: string[],
+  staggerMs: number,
+  mode: Extract<SessionMode, "race" | "endurance"> = "race",
+  enduranceDurationMs: number | null = null,
+): Session {
   // Load and validate everything before touching live state.
   const runs = labels.map((label) => {
     const run = loadRun(trackId, label);
@@ -77,7 +85,7 @@ export function start(trackId: string, labels: string[], staggerMs: number): Ses
     country: "",
     psnId: "",
   }));
-  const s = session.createSession(roster, "race", trackId);
+  const s = session.createSession(roster, mode, trackId, false, enduranceDurationMs);
   broadcast({ type: "roster", session: s, roster });
 
   // Shift everyone so the earliest pre-roll packet lands at t = 0.
@@ -86,7 +94,7 @@ export function start(trackId: string, labels: string[], staggerMs: number): Ses
   const replayDrivers = runs.map((run, i) => {
     const state = drivers.resolveToken(drivers.registerDriver(i + 1))!;
     drivers.connectDriverMock(state);
-    return buildDriver(run, state, lead + i * staggerMs);
+    return buildDriver(run, state, lead + i * staggerMs, mode === "endurance" ? 0 : RACE_LAPS);
   });
 
   current = {
@@ -137,7 +145,12 @@ export function status() {
   };
 }
 
-export function buildDriver(run: RunRecording, state: DriverState, crossAtMs: number): ReplayDriver {
+export function buildDriver(
+  run: RunRecording,
+  state: DriverState,
+  crossAtMs: number,
+  totalLaps = RACE_LAPS,
+): ReplayDriver {
   // The start is the first lapCount increment, not the first t >= 0 — a pre-roll
   // packet can arrive in the same millisecond as the crossing and share t = 0.
   const crossIdx = run.packets.findIndex(
@@ -154,7 +167,7 @@ export function buildDriver(run: RunRecording, state: DriverState, crossAtMs: nu
     packets.push({
       ...p,
       lapCount: lap,
-      totalLaps: RACE_LAPS,
+      totalLaps,
       currentLap: lap === 0 ? 0 : p.currentLap,
       lastLaptime: done.length > 0 ? done[done.length - 1] : -1,
       bestLaptime: done.length > 0 ? Math.min(...done) : -1,

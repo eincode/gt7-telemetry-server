@@ -234,14 +234,14 @@ httpServer.listen(PORT, "0.0.0.0", () => {
   console.log("");
   console.log("  Session");
   console.log(
-    `    POST /session           create session with trackId, roster (+ optional mode)`,
+    `    POST /session           create session with trackId, roster (+ optional mode, durationMinutes)`,
   );
   console.log(
     `    GET  /session           get active session (includes roster)`,
   );
   console.log(`    DEL  /session           end active session`);
   console.log(
-    `    POST /session/mode      switch mode: race | qualifying | practice`,
+    `    POST /session/mode      switch mode: race | qualifying | practice | endurance (+ durationMinutes)`,
   );
   console.log(`    POST /session/track     switch active track mid-session`);
   console.log(`    POST /driver           add driver to active session`);
@@ -280,7 +280,7 @@ httpServer.listen(PORT, "0.0.0.0", () => {
   console.log(`    POST /recordings/arm    record driverId's next 5 laps as <label>`);
   console.log(`    POST /recordings/cancel cancel an armed/in-progress recording`);
   console.log(`    GET  /replay            replay status`);
-  console.log(`    POST /replay/start      replay saved runs as a race (trackId, runs)`);
+  console.log(`    POST /replay/start      replay saved runs as a race (trackId, runs, optional mode, durationMinutes)`);
   console.log(`    POST /replay/stop       stop the running replay`);
   console.log("");
   console.log("  Director");

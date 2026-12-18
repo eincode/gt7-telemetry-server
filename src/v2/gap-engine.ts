@@ -73,16 +73,26 @@ export class GapEngine {
   private readonly drivers = new Map<string, DriverProgress>();
   private finishCounter = 0;
   private raceStartTime: number | null = null;
+  /** Endurance race length; null outside endurance. Refreshed by every packet. */
+  private enduranceDurationS: number | null = null;
 
   constructor(private readonly ruler: TrackRuler) {}
 
-  /** Call on every packet, ~20 Hz per driver. */
+  /**
+   * Call on every packet, ~20 Hz per driver. `enduranceDurationMs` is the
+   * session's (null outside endurance); it comes with each packet because the
+   * engine is rebuilt on track changes and must not lose it.
+   */
   onPacket(
     driverId: string,
     packet: GapPacket,
     timestamp: number,
     mode: SessionMode,
+    enduranceDurationMs: number | null = null,
   ): void {
+    this.enduranceDurationS =
+      mode === "endurance" && enduranceDurationMs !== null ? enduranceDurationMs / 1000 : null;
+
     let progress = this.drivers.get(driverId);
     if (!progress) {
       progress = new DriverProgress(driverId, this.ruler);
@@ -91,7 +101,10 @@ export class GapEngine {
     const wasArmed = progress.armed;
     const wasFinished = progress.finished;
 
-    progress.update(packet, timestamp, mode, this.finishCounter > 0);
+    progress.update(packet, timestamp, mode, {
+      leaderFinished: this.finishCounter > 0,
+      endsAt: this.endsAt(),
+    });
 
     if (
       !wasArmed &&
@@ -106,6 +119,21 @@ export class GapEngine {
     if (!wasFinished && progress.finished) {
       progress.finishOrder = ++this.finishCounter;
     }
+  }
+
+  /** Packet-clock time the endurance clock runs out; null before it starts and outside endurance. */
+  private endsAt(): number | null {
+    if (this.raceStartTime === null || this.enduranceDurationS === null) return null;
+    return this.raceStartTime + this.enduranceDurationS;
+  }
+
+  /** When the first driver crossed the start line (packet clock, server seconds); null before. */
+  getRaceStartTime(): number | null {
+    return this.raceStartTime;
+  }
+
+  isFinished(driverId: string): boolean {
+    return this.drivers.get(driverId)?.finished ?? false;
   }
 
   /**
@@ -147,11 +175,30 @@ export class GapEngine {
    * Call on the standings refresh, 5–10 Hz. NOT at 60 Hz.
    * `reportedPositions` is each driver's game-reported position; `fieldSize`
    * the game's car count (0 when unknown). See seatAtReportedPositions.
+   * `now` is on the packet clock (server seconds).
    */
-  standings(reportedPositions: Map<string, number>, fieldSize = 0): StandingsRow[] {
+  standings(
+    reportedPositions: Map<string, number>,
+    fieldSize = 0,
+    now = performance.now() / 1000,
+  ): StandingsRow[] {
+    const endsAt = this.endsAt();
+    // Once an endurance clock runs out, cars finish wherever they are on the
+    // lap, so the game's positions (and finish order) no longer say who is
+    // ahead: distance does. A car still out there a lap further round than a
+    // finisher stays ahead of them.
+    const byDistance = endsAt !== null && now >= endsAt;
+
     const ordered = [...this.drivers.values()]
       // .filter((d) => d.armed)
       .sort((a, b) => {
+        if (byDistance) {
+          const diff = b.totalDistance - a.totalDistance;
+          if (Math.abs(diff) > 1e-6) return diff;
+          if (a.finished !== b.finished) return a.finished ? -1 : 1;
+          if (a.finished && b.finished) return a.finishTime! - b.finishTime!;
+          return 0;
+        }
         // The game reports each driver's position from their own packet, and
         // those arrive at different moments — during an overtake two drivers
         // can briefly both claim the same slot. Tiebreak on distance.
@@ -202,7 +249,8 @@ export class GapEngine {
         if (wasThereAt === null) {
           gapText = "--";
         } else {
-          const seconds = behind.lastTimestamp - wasThereAt;
+          // A finisher's last packet came after the line; use the crossing.
+          const seconds = (behind.finishTime ?? behind.lastTimestamp) - wasThereAt;
           if (seconds < 0) {
             // Reported order and our distances disagree — happens momentarily
             // during a pass.
@@ -226,6 +274,7 @@ export class GapEngine {
       });
     }
 
-    return seatAtReportedPositions(rows, reportedPositions, fieldSize);
+    // No reported positions: rows keep our order, still padded to the field size.
+    return seatAtReportedPositions(rows, byDistance ? new Map() : reportedPositions, fieldSize);
   }
 }

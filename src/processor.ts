@@ -1,16 +1,20 @@
 import type { DriverState } from "./drivers";
+import { getGapEngine } from "./handlers/shared";
 import * as pitTracker from "./pit-tracker";
+import * as session from "./session";
 import * as topSpeedTracker from "./top-speed-tracker";
 import * as sectorTracker from "./sector-tracker";
 import { hasFinishedRace } from "./v2/driver-progress";
 import { getTrack } from "./track";
-import type {
-  Derived,
-  DriverBroadcast,
-  RacePhase,
-  RaceState,
-  SectorStatus,
-  SessionMode,
+import {
+  isRaceLike,
+  type Derived,
+  type DriverBroadcast,
+  type EnduranceState,
+  type RacePhase,
+  type RaceState,
+  type SectorStatus,
+  type SessionMode,
 } from "./types";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -33,7 +37,7 @@ function nullDerived(sectorCount: number): Derived {
   };
 }
 
-// race mode: higher score = further ahead
+// race / endurance: higher score = further ahead
 function raceScore(d: DriverState): number {
   if (!d.telemetry) return -1;
   if (isFinished(d) && d.frozenScore !== null) return d.frozenScore;
@@ -43,6 +47,11 @@ function raceScore(d: DriverState): number {
 }
 
 function isFinished(d: DriverState): boolean {
+  // Endurance has no lap target (totalLaps is 0): the gap engine decides who
+  // has crossed the line after the clock ran out.
+  if (session.getSession()?.mode === "endurance") {
+    return getGapEngine()?.isFinished(String(d.id)) ?? false;
+  }
   return hasFinishedRace(
     d.telemetry?.lapCount ?? 0,
     d.telemetry?.totalLaps ?? 0,
@@ -51,11 +60,11 @@ function isFinished(d: DriverState): boolean {
 
 // Sort the connected+telemetry drivers by the correct criterion for the mode.
 // qualifying / practice → ascending bestLaptime (0 = no lap set, goes to end).
-// race                  → descending raceScore (lapCount + arcFraction).
+// race / endurance      → descending raceScore (lapCount + arcFraction).
 function sortActive(drivers: DriverState[], mode: SessionMode): DriverState[] {
   const active = drivers.filter((d) => d.connected && d.telemetry !== null);
 
-  if (mode === "race") {
+  if (isRaceLike(mode)) {
     return [...active].sort((a, b) => raceScore(b) - raceScore(a));
   }
 
@@ -86,7 +95,7 @@ export function buildDriverBroadcasts(
 
   // ── Gap factories ──────────────────────────────────────────────────────────
   //
-  // race mode    : gap in seconds = (score delta) × arcLength / leaderSpeed
+  // race/endurance: gap in seconds = (score delta) × arcLength / leaderSpeed
   // qual/practice: gap in seconds = bestLaptime delta (ms → s)
 
   const leader = sorted[0];
@@ -141,7 +150,7 @@ export function buildDriverBroadcasts(
     return { gapToLeader, gapToAhead };
   }
 
-  const getGaps = mode === "race" ? raceGaps : qualGaps;
+  const getGaps = isRaceLike(mode) ? raceGaps : qualGaps;
 
   // ── Build per-driver result ────────────────────────────────────────────────
 
@@ -198,6 +207,20 @@ export function buildDriverBroadcasts(
 
 // ── Race state ────────────────────────────────────────────────────────────────
 
+function enduranceState(mode: SessionMode): EnduranceState | null {
+  const durationMs = session.getSession()?.enduranceDurationMs ?? null;
+  if (mode !== "endurance" || durationMs === null) return null;
+  // The gap engine's clock is the packet clock, which runs on server seconds.
+  const startS = getGapEngine()?.getRaceStartTime() ?? null;
+  if (startS === null) return { durationMs, remainingMs: durationMs, started: false };
+  const elapsedMs = performance.now() - startS * 1000;
+  return {
+    durationMs,
+    remainingMs: Math.max(0, Math.round(durationMs - elapsedMs)),
+    started: true,
+  };
+}
+
 export function buildRaceState(
   drivers: DriverState[],
   mode: SessionMode,
@@ -206,18 +229,31 @@ export function buildRaceState(
   const sorted = sortActive(drivers, mode);
   const leader = sorted[0];
 
+  const endurance = enduranceState(mode);
   const base = {
     mode,
     trackId: track?.id ?? null,
     sectorCount: track?.sectorCount ?? 0,
+    endurance,
   };
+
+  // Any driver, not just the connected leader — a finisher who drops off
+  // mustn't take the chequered flag back in with them.
+  const anyFinished = drivers.some(isFinished);
+
+  // Endurance: time left is racing; time up is everyone's last lap to the line.
+  let endurancePhase: RacePhase = "racing";
+  if (endurance) {
+    if (anyFinished) endurancePhase = "finished";
+    else if (endurance.started && endurance.remainingMs === 0) endurancePhase = "finalLap";
+  }
 
   if (!leader?.telemetry) {
     return {
       ...base,
       lap: 0,
       totalLaps: 0,
-      phase: "racing",
+      phase: endurancePhase,
       dayProgression: 0,
       order: [],
     };
@@ -225,11 +261,9 @@ export function buildRaceState(
 
   const { lapCount, totalLaps } = leader.telemetry;
 
-  // Any driver, not just the connected leader — a finisher who drops off
-  // mustn't take the chequered flag back in with them.
-  let phase: RacePhase = "racing";
+  let phase: RacePhase = endurancePhase;
   if (mode === "race" && totalLaps > 0) {
-    if (drivers.some(isFinished)) phase = "finished";
+    if (anyFinished) phase = "finished";
     else if (lapCount === totalLaps) phase = "finalLap";
   }
 

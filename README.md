@@ -156,7 +156,8 @@ Create a new session with a driver roster. Clears any existing session and reset
 | `roster[].id`      | `number`        | Unique driver ID within the session.                               |
 | `roster[].name`    | `string`        | Display name.                                                      |
 | `roster[].country` | `string`        | ISO 3166-1 alpha-3 country code (e.g. `"GBR"`).                   |
-| `mode`             | `string`        | Optional. `"practice"` (default), `"qualifying"`, or `"race"`.     |
+| `mode`             | `string`        | Optional. `"practice"` (default), `"qualifying"`, `"race"`, or `"endurance"`. |
+| `durationMinutes`  | `number`        | Required when `mode` is `"endurance"`: race length, integer `1`–`1440`. Ignored otherwise. |
 
 **Response `201`**
 
@@ -166,6 +167,7 @@ Create a new session with a driver roster. Clears any existing session and reset
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "status": "waiting",
     "mode": "practice",
+    "enduranceDurationMs": null,
     "trackId": "tsukuba",
     "createdAt": 1716900000000,
     "roster": [
@@ -176,7 +178,7 @@ Create a new session with a driver roster. Clears any existing session and reset
 }
 ```
 
-**Response `400`** — missing/invalid `trackId` (track not found), missing/invalid roster, roster exceeds 16 entries, or invalid `mode`.
+**Response `400`** — missing/invalid `trackId` (track not found), missing/invalid roster, roster exceeds 16 entries, invalid `mode`, or `mode` `"endurance"` without a valid `durationMinutes`.
 
 ---
 
@@ -192,6 +194,7 @@ Get the active session (includes the full roster).
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "status": "waiting",
     "mode": "qualifying",
+    "enduranceDurationMs": null,
     "trackId": "tsukuba",
     "createdAt": 1716900000000,
     "roster": [{ "id": 1, "name": "Alex Martin", "country": "GBR" }]
@@ -230,18 +233,22 @@ Change the session mode without ending the session. Drivers stay connected; the 
 **Request body**
 
 ```json
-{ "mode": "qualifying" }
+{ "mode": "endurance", "durationMinutes": 60 }
 ```
 
-`mode` must be `"race"`, `"qualifying"`, or `"practice"`.
+`mode` must be `"race"`, `"qualifying"`, `"practice"`, or `"endurance"`. `durationMinutes` is required for `"endurance"` (integer `1`–`1440`) and ignored otherwise.
+
+Switching to a different mode resets pit stops, top speeds and finish state, and restarts the race clock. Posting `"endurance"` while already in endurance only changes the duration: the race and its clock carry on. Leaving endurance sets `enduranceDurationMs` to `null`.
 
 **Response `200`**
 
 ```json
-{ "ok": true, "mode": "qualifying" }
+{ "ok": true, "mode": "endurance", "enduranceDurationMs": 3600000 }
 ```
 
-**Response `400`** — no active session, or invalid `mode`.
+**Response `400`** — no active session, invalid `mode`, or `"endurance"` without a valid `durationMinutes`.
+
+**Endurance** is a timed race (GT7 reports `totalLaps` `0`). The clock starts when the first driver crosses the start line (lap 0 → 1). Once it runs out, every driver who crosses the line has finished, leader or not — judged on when the car crossed the line, not when its packet arrived. See `raceState.endurance` and the mode table below.
 
 ---
 
@@ -365,7 +372,7 @@ Read the current overlay visibility state.
 Toggle the standings overlay, choose where its order comes from and which value its right-hand column shows. All fields are optional — only the fields included in the body are updated.
 
 - `source`: `"game"` (default) orders by the game-reported `standingsV2` positions; `"inferred"` orders by `raceState.order`.
-  `standingsV2` seats each driver at the position their game reports and fills positions no connected driver claims, plus the rest of the field up to the game's car count (`preRaceNumCars`), with unknown-driver rows (`driverId: null`, gap `"--"`). The driver right behind an unknown row also gets gap `"--"`.
+  `standingsV2` seats each driver at the position their game reports and fills positions no connected driver claims, plus the rest of the field up to the game's car count (`preRaceNumCars`), with unknown-driver rows (`driverId: null`, gap `"--"`). The driver right behind an unknown row also gets gap `"--"`. In endurance, once the clock has run out, the game's positions are ignored: rows are ordered by distance covered (finishers tied on laps by crossing time), with unknown rows only padding the end of the field.
 - `column`: the per-driver value the overlay shows — `"gap"` (default), `"fuel"`, `"topSpeed"` (`derived.topSpeed`), `"bestLap"` or `"pitStops"` (`derived.pitStops`). The relay only stores the choice; the overlay renders it.
 
 **Request body**
@@ -605,9 +612,9 @@ Runs are saved as compact JSON at `recordings/<trackId>/<label>.json` (all raw p
 
 **Replay behaviour**
 
-- Creates a fresh **race** session; roster ids are `1…N` in the order of `runs`, names are the labels. The first run starts on pole.
+- Creates a fresh **race** session (or **endurance**, with `mode` and `durationMinutes`); roster ids are `1…N` in the order of `runs`, names are the labels. The first run starts on pole.
 - Flying start: each driver crosses the line `staggerMs` after the one ahead (default `300`).
-- Time-trial packets are rewritten into race packets: `lapCount` `0` before the line, `1…5` during the race, `6` once finished; `totalLaps` `5`; `lastLaptime`/`bestLaptime` recomputed from the run; `RaceStartPosition`/`preRaceNumCars` set from the replay's live order.
+- Time-trial packets are rewritten into race packets: `lapCount` `0` before the line, `1…5` during the race, `6` once finished; `totalLaps` `5`; `lastLaptime`/`bestLaptime` recomputed from the run; `RaceStartPosition`/`preRaceNumCars` set from the replay's live order. In endurance `totalLaps` is `0`, as in a GT7 timed race; each run still ends after its 5 recorded laps.
 - Plays once at 1×. Finished drivers hold their final packet. Creating or ending a session stops the replay.
 - Unavailable while `MOCK=true`. Arming a recording is refused while a replay is running.
 
@@ -653,11 +660,13 @@ Armed drivers and saved runs. Optional `?trackId=` filter.
 { "trackId": "tsukuba", "runs": ["RS", "RM", "RH"], "staggerMs": 300 }
 ```
 
-| Field       | Type       | Notes                                                    |
-| ----------- | ---------- | -------------------------------------------------------- |
-| `trackId`   | `string`   | Required. Must have a `track.json` and saved recordings. |
-| `runs`      | `string[]` | Required. 1–16 distinct labels.                          |
-| `staggerMs` | `number`   | Optional, `0`–`10000`. Default `300`.                    |
+| Field             | Type       | Notes                                                    |
+| ----------------- | ---------- | -------------------------------------------------------- |
+| `trackId`         | `string`   | Required. Must have a `track.json` and saved recordings. |
+| `runs`            | `string[]` | Required. 1–16 distinct labels.                          |
+| `staggerMs`       | `number`   | Optional, `0`–`10000`. Default `300`.                    |
+| `mode`            | `string`   | Optional. `"race"` (default) or `"endurance"`.           |
+| `durationMinutes` | `number`   | Required for `"endurance"`: integer `1`–`1440`. A duration shorter than the runs (e.g. `2`) shows the finish. |
 
 **Response `201`** — `{ "session": Session, "replay": ReplayStatus }`
 **Response `400`** — invalid input, missing recording, or track not found · **`409`** — `MOCK=true`
@@ -730,7 +739,8 @@ Sent once on overlay connect, and again whenever `POST /session` is called.
   session: {
     id:        string;
     status:    "waiting" | "racing" | "finished";
-    mode:      "race" | "qualifying" | "practice";
+    mode:      "race" | "qualifying" | "practice" | "endurance";
+    enduranceDurationMs: number | null;  // race length in endurance; null in every other mode
     trackId:   string;
     createdAt: number;        // Unix ms
     roster:    RosterEntry[];
@@ -758,16 +768,23 @@ Sent at `BROADCAST_HZ` (default 20 Hz).
   };
 
   raceState: {
-    mode:           "race" | "qualifying" | "practice";
+    mode:           "race" | "qualifying" | "practice" | "endurance";
     trackId:        string | null;   // matches TRACK_ID env var, null if no track loaded
     sectorCount:    number;
     lap:            number;          // current lap of the rank-1 driver, clamped to totalLaps
-    totalLaps:      number;
+    totalLaps:      number;          // 0 in endurance (GT7 timed race)
     phase:          "racing" | "finalLap" | "finished";
                                      // finished = chequered flag (first driver has crossed the line);
-                                     // always "racing" outside race mode
+                                     // endurance: racing while time remains, finalLap once it has run out
+                                     // and nobody has crossed yet, then finished;
+                                     // always "racing" in qualifying/practice
     dayProgression: number;          // 0.0–1.0
     order:          number[];        // driver IDs sorted by rank (index 0 = P1)
+    endurance: {                     // null outside endurance
+      durationMs:  number;
+      remainingMs: number;           // durationMs until the clock starts, then counts down to 0
+      started:     boolean;          // first driver has crossed the start line
+    } | null;
     // rank order and gap logic differ by mode — see table below
   };
 
@@ -847,7 +864,7 @@ Computed server-side each broadcast tick from telemetry + sector tracking.
   gapToLeader:  number;    // seconds behind P1 (see mode table below)
   gapToAhead:   number;    // seconds behind the driver directly ahead
   arcFraction:  number;    // 0.0–1.0 position along the ideal line
-  pitted:       boolean;   // in the pit lane: from pit entry until back above 80 km/h (see src/pit-tracker.ts); race mode only, always false otherwise
+  pitted:       boolean;   // in the pit lane: from pit entry until back above 80 km/h (see src/pit-tracker.ts); race and endurance only, always false otherwise
   pitStops:     number;    // pit entries this session
   pitTimeMs:    number;    // while pitted: ms since pit entry; otherwise the last stop's duration (0 if none)
   topSpeed:     number;    // m/s, highest speed this session, all modes (see src/top-speed-tracker.ts); 0 until a packet is seen.
@@ -871,13 +888,16 @@ Computed server-side each broadcast tick from telemetry + sector tracking.
 
 ##### Mode behaviour
 
-| | `race` | `qualifying` / `practice` |
+| | `race` / `endurance` | `qualifying` / `practice` |
 |---|---|---|
 | **`raceState.order`** | `lapCount + arcFraction` descending | `bestLaptime` ascending; no-time drivers at end |
 | **`derived.rank`** | position on track | fastest-lap position |
 | **`derived.gapToLeader`** | `(scoreDelta × arcLength) / leaderSpeed` s | `(myBestLap − leaderBestLap) / 1000` s |
 | **`derived.gapToAhead`** | same formula vs car ahead | `(myBestLap − carAheadBestLap) / 1000` s |
-| **`derived.bestLapSectors`** | sectors from fastest lap in race mode | sectors from fastest lap in qualifying/practice mode |
+| **`derived.bestLapSectors`** | sectors from fastest lap in this mode | sectors from fastest lap in qualifying/practice mode |
+| **`derived.pitted` / `pitStops`** | tracked | always `false` / `0` |
+| **finish** | race: `lapCount > totalLaps`, then everyone at their next crossing; endurance: every line crossing after the clock runs out | — |
+| **`standingsV2` order** | game-reported positions (finishers first, in finish order); endurance after the clock runs out: distance covered, ties between finishers by crossing time | game-reported positions |
 
 Gaps in qualifying/practice are `0` for drivers who have not yet completed a lap (`bestLaptime === 0`). `bestLapSectors` is stored independently per mode — switching modes does not clear previous recordings.
 

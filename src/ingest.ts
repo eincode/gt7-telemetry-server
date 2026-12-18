@@ -8,7 +8,7 @@ import * as pitTracker from "./pit-tracker";
 import * as topSpeedTracker from "./top-speed-tracker";
 import * as session from "./session";
 import { getTrack } from "./track";
-import type { DriverPacket } from "./types";
+import { isRaceLike, type DriverPacket } from "./types";
 
 // Single entry point for a driver packet — live WebSocket and replay both go
 // through here, so replayed runs exercise the exact same pipeline.
@@ -22,10 +22,11 @@ export function ingestPacket(
   drivers.updatePacket(state, packet);
   topSpeedTracker.update(state.id, packet.speed); // all modes, unlike pit tracking
 
-  const mode = session.getSession()?.mode;
+  const s = session.getSession();
+  const mode = s?.mode;
   const nowMs = performance.now();
   // Pit stops only matter in a race; practice and qualifying never pit-track.
-  if (mode === "race") {
+  if (isRaceLike(mode)) {
     pitTracker.update(
       state.id,
       packet.speed,
@@ -51,6 +52,7 @@ export function ingestPacket(
       },
       timestamp,
       mode ?? "practice",
+      s?.enduranceDurationMs ?? null,
     );
   }
 

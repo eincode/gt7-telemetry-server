@@ -86,15 +86,17 @@ export interface Derived {
   currentSector: number; // 0-indexed sector the driver is currently in
   sectorStartLapT: number; // lap-relative ms when the current sector began
   arcFraction: number; // 0–1 position along the ideal line, for rank & visualization
-  pitted: boolean; // in the pit lane, from pit entry until back above 80 km/h (race mode only)
+  pitted: boolean; // in the pit lane, from pit entry until back above 80 km/h (race and endurance only)
   pitStops: number; // pit entries this session
   pitTimeMs: number; // while pitted: elapsed since pit entry; otherwise the last stop's duration (0 if none)
   topSpeed: number; // m/s, highest speed this session (all modes); 0 until a packet is seen
 }
 
 /**
- * racing   — leader not yet on the final lap (always this outside race mode)
- * finalLap — leader is on the final lap
+ * racing   — leader not yet on the final lap (always this outside race and
+ *            endurance mode); in endurance, the clock is still running
+ * finalLap — leader is on the final lap; in endurance, the clock has run out
+ *            and the field is on its last lap to the line
  * finished — chequered flag: at least one driver has crossed the line; the
  *            rest are completing their final lap (see StandingsRow.finished)
  */
@@ -109,15 +111,33 @@ export interface RaceState {
   phase: RacePhase;
   dayProgression: number;
   order: number[]; // driver IDs sorted by rank (index 0 = rank 1)
+  /** Race clock; null outside endurance mode. */
+  endurance: EnduranceState | null;
 }
 
-export type SessionMode = "race" | "qualifying" | "practice";
+export interface EnduranceState {
+  durationMs: number;
+  /** durationMs until the clock starts, then counts down; never below 0. */
+  remainingMs: number;
+  /** The first driver has crossed the start line (lapCount 0 -> 1). */
+  started: boolean;
+}
+
+/** endurance = a timed race: totalLaps is 0 and the clock decides the finish. */
+export type SessionMode = "race" | "qualifying" | "practice" | "endurance";
+
+/** Modes run as a race: ranked on track position, pit stops, a finish line. */
+export function isRaceLike(mode: SessionMode | undefined): boolean {
+  return mode === "race" || mode === "endurance";
+}
 
 export interface Session {
   id: string;
   roster: RosterEntry[];
   status: "waiting" | "racing" | "finished";
   mode: SessionMode;
+  /** Race length in endurance mode; null in every other mode. */
+  enduranceDurationMs: number | null;
   trackId: string;
   isRecording: boolean;
   createdAt: number;

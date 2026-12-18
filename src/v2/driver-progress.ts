@@ -23,6 +23,20 @@ export function hasFinishedRace(lapCount: number, totalLaps: number): boolean {
   return totalLaps > 0 && lapCount > totalLaps;
 }
 
+export interface FinishContext {
+  /**
+   * Race mode: someone has already taken the chequered flag. GT7 ends the race
+   * for everyone else at their next line crossing, even a lapped car that never
+   * reaches lapCount > totalLaps.
+   */
+  leaderFinished: boolean;
+  /**
+   * Endurance mode: packet-clock time the race clock runs out. Null before the
+   * clock starts, and outside endurance.
+   */
+  endsAt: number | null;
+}
+
 export class DriverProgress {
   readonly driverId: string;
 
@@ -59,16 +73,11 @@ export class DriverProgress {
     this.history = new HistoryBuffer(ruler.trackLength);
   }
 
-  /**
-   * @param leaderFinished someone has already taken the chequered flag. GT7
-   *   ends the race for everyone else at their next line crossing, even a
-   *   lapped car that never reaches lapCount > totalLaps.
-   */
   update(
     packet: GapPacket,
     timestamp: number,
     mode: SessionMode,
-    leaderFinished = false,
+    finish: FinishContext = { leaderFinished: false, endsAt: null },
   ): void {
     if (this.finished) return; // freeze — ignore the cooldown lap entirely
     const dt = timestamp - this.lastTimestamp;
@@ -175,24 +184,31 @@ export class DriverProgress {
       this.untrustworthyCount++;
     }
 
-    if (
-      mode === "race" &&
-      (hasFinishedRace(packet.lapCount, packet.totalLaps) ||
-        (leaderFinished && crossedLine))
-    ) {
-      this.finished = true;
+    // Snap to the exact line crossing. Round, not floor — we detect one packet
+    // after the fact, and a lapped car finishes on a lower lap count.
+    const lapsCompleted = Math.round(this.totalDistance / L);
+    const finishDistance = lapsCompleted * L;
+    // Interpolate the real crossing time out of the buffer rather than using
+    // this packet's timestamp, which is up to ~50 ms late.
+    const crossedAt = () => this.history.timeAt(finishDistance) ?? timestamp;
 
-      // Snap to the exact line crossing. Round, not floor — we detect one packet
-      // after the fact, and a lapped car finishes on a lower lap count.
-      const lapsCompleted = Math.round(this.totalDistance / L);
-      const finishDistance = lapsCompleted * L;
-
-      // Interpolate the real crossing time out of the buffer rather than using
-      // this packet's timestamp, which is up to ~50 ms late.
-      this.finishTime = this.history.timeAt(finishDistance) ?? timestamp;
-      this.totalDistance = finishDistance;
-
-      console.log(`[${this.driverId}] finished, lap ${lapsCompleted}`);
+    let finishes = false;
+    if (mode === "race") {
+      finishes =
+        hasFinishedRace(packet.lapCount, packet.totalLaps) ||
+        (finish.leaderFinished && crossedLine);
+    } else if (mode === "endurance" && crossedLine && finish.endsAt !== null) {
+      // Every crossing once time is up is a finish, leader or not. Judged on
+      // when the car crossed, not when the packet arrived: a crossing just
+      // before the clock ran out means one more lap.
+      finishes = crossedAt() >= finish.endsAt;
     }
+    if (!finishes) return;
+
+    this.finished = true;
+    this.finishTime = crossedAt();
+    this.totalDistance = finishDistance;
+
+    console.log(`[${this.driverId}] finished, lap ${lapsCompleted}`);
   }
 }
