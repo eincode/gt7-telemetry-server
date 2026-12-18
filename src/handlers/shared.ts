@@ -30,6 +30,16 @@ export function parseEnduranceDuration(
   return { ms: durationMinutes * 60_000 };
 }
 
+export const MAX_SESSION_NAME_LENGTH = 60;
+
+/** Session name from a request's `name` (trimmed; "" clears it), or the 400 message. */
+export function parseSessionName(name: unknown): { name: string } | { error: string } {
+  if (typeof name !== "string" || name.trim().length > MAX_SESSION_NAME_LENGTH) {
+    return { error: `name (string, up to ${MAX_SESSION_NAME_LENGTH} characters) required` };
+  }
+  return { name: name.trim() };
+}
+
 let gapEngine: GapEngine | null = null;
 
 export function onRaceStart(trackId: string) {

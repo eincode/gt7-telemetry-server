@@ -15,6 +15,7 @@ import {
   clearGapEngine,
   onRaceStart,
   parseEnduranceDuration,
+  parseSessionName,
 } from "../shared";
 
 export default function handler(req: Request, res: Response) {
@@ -24,12 +25,14 @@ export default function handler(req: Request, res: Response) {
     trackId,
     isRecording = false,
     durationMinutes,
+    name = "",
   } = req.body as {
     roster?: RosterEntry[];
     mode?: unknown;
     trackId?: unknown;
     isRecording?: unknown;
     durationMinutes?: unknown;
+    name?: unknown;
   };
 
   if (typeof trackId !== "string" || trackId.trim() === "") {
@@ -56,6 +59,11 @@ export default function handler(req: Request, res: Response) {
     res
       .status(400)
       .json({ error: `mode must be one of: ${VALID_MODES.join(", ")}` });
+    return;
+  }
+  const parsedName = parseSessionName(name);
+  if ("error" in parsedName) {
+    res.status(400).json({ error: parsedName.error });
     return;
   }
   let enduranceDurationMs: number | null = null;
@@ -100,6 +108,7 @@ export default function handler(req: Request, res: Response) {
     trackId.trim(),
     isRecording === true,
     enduranceDurationMs,
+    parsedName.name,
   );
   broadcast({ type: "roster", session: s, roster: s.roster });
   res.status(201).json({ session: s });

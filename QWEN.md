@@ -492,6 +492,7 @@ When an overlay client connects, the server immediately sends the current sessio
 | `DELETE` | `/session` | End session, disconnect all drivers |
 | `POST` | `/session/mode` | Switch mode (`race` / `qualifying` / `practice`) |
 | `POST` | `/session/track` | Switch track mid-session |
+| `POST` | `/session/name` | Rename the session any time (`{name}`, trimmed, ≤ 60 chars, `""` clears); broadcasts `roster` |
 | `POST` | `/driver/join` | Exchange `driverId` for WebSocket token |
 | `GET` | `/drivers` | List all roster drivers with connection status and carCode |
 | `GET` | `/overlay` | Current overlay visibility state |

@@ -9,9 +9,11 @@ export function createSession(
   trackId = "",
   isRecording = false,
   enduranceDurationMs: number | null = null,
+  name = "",
 ): Session {
   currentSession = {
     id: uuidv4(),
+    name,
     roster,
     status: "waiting",
     mode,
@@ -59,6 +61,10 @@ export function setMode(mode: SessionMode): void {
 
 export function setEnduranceDuration(durationMs: number | null): void {
   if (currentSession) currentSession.enduranceDurationMs = durationMs;
+}
+
+export function setName(name: string): void {
+  if (currentSession) currentSession.name = name;
 }
 
 export function setTrackId(trackId: string): void {

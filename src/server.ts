@@ -42,6 +42,7 @@ import replayStopPost from "./handlers/replay/stop/post";
 import sessionDelete from "./handlers/session/delete";
 import sessionGet from "./handlers/session/get";
 import sessionModePost from "./handlers/session/mode/post";
+import sessionNamePost from "./handlers/session/name/post";
 import sessionPost from "./handlers/session/post";
 import sessionTrackPost from "./handlers/session/track/post";
 import tracksGet from "./handlers/tracks/get";
@@ -81,6 +82,7 @@ app.get("/health", healthGet);
 
 app.post("/session", sessionPost);
 app.post("/session/mode", sessionModePost);
+app.post("/session/name", sessionNamePost);
 app.post("/session/track", sessionTrackPost);
 app.get("/session", sessionGet);
 app.delete("/session", sessionDelete);
@@ -244,6 +246,7 @@ httpServer.listen(PORT, "0.0.0.0", () => {
     `    POST /session/mode      switch mode: race | qualifying | practice | endurance (+ durationMinutes)`,
   );
   console.log(`    POST /session/track     switch active track mid-session`);
+  console.log(`    POST /session/name      rename the active session (any time)`);
   console.log(`    POST /driver           add driver to active session`);
   console.log(`    DEL  /driver           remove driver from active session`);
   console.log(`    POST /driver/join       get driver connection token`);

@@ -136,6 +136,8 @@ export interface Session {
   roster: RosterEntry[];
   status: "waiting" | "racing" | "finished";
   mode: SessionMode;
+  /** Display name (e.g. series title), trimmed, 0–MAX_SESSION_NAME_LENGTH chars; "" when unset. */
+  name: string;
   /** Race length in endurance mode; null in every other mode. */
   enduranceDurationMs: number | null;
   trackId: string;

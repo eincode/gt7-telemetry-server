@@ -158,6 +158,7 @@ Create a new session with a driver roster. Clears any existing session and reset
 | `roster[].country` | `string`        | ISO 3166-1 alpha-3 country code (e.g. `"GBR"`).                   |
 | `mode`             | `string`        | Optional. `"practice"` (default), `"qualifying"`, `"race"`, or `"endurance"`. |
 | `durationMinutes`  | `number`        | Required when `mode` is `"endurance"`: race length, integer `1`–`1440`. Ignored otherwise. |
+| `name`             | `string`        | Optional. Session display name (e.g. series title), trimmed, up to 60 characters. Defaults to `""`. Change it later with `POST /session/name`. |
 
 **Response `201`**
 
@@ -167,6 +168,7 @@ Create a new session with a driver roster. Clears any existing session and reset
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "status": "waiting",
     "mode": "practice",
+    "name": "",
     "enduranceDurationMs": null,
     "trackId": "tsukuba",
     "createdAt": 1716900000000,
@@ -178,7 +180,7 @@ Create a new session with a driver roster. Clears any existing session and reset
 }
 ```
 
-**Response `400`** — missing/invalid `trackId` (track not found), missing/invalid roster, roster exceeds 16 entries, invalid `mode`, or `mode` `"endurance"` without a valid `durationMinutes`.
+**Response `400`** — missing/invalid `trackId` (track not found), missing/invalid roster, roster exceeds 16 entries, invalid `mode`, or `mode` `"endurance"` without a valid `durationMinutes`, or `name` not a string of at most 60 characters.
 
 ---
 
@@ -194,6 +196,7 @@ Get the active session (includes the full roster).
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "status": "waiting",
     "mode": "qualifying",
+    "name": "Sunday Cup Round 3",
     "enduranceDurationMs": null,
     "trackId": "tsukuba",
     "createdAt": 1716900000000,
@@ -223,6 +226,28 @@ Change the active track without ending the session. Reloads track geometry and r
 ```
 
 **Response `400`** — no active session, missing `trackId`, or track file not found.
+
+---
+
+### `POST /session/name`
+
+Rename the active session at any time. Nothing else changes; every overlay client gets a `roster` message carrying the updated `session`.
+
+**Request body**
+
+```json
+{ "name": "Sunday Cup Round 3" }
+```
+
+`name` is trimmed and may be up to 60 characters; `""` clears it.
+
+**Response `200`**
+
+```json
+{ "ok": true, "name": "Sunday Cup Round 3" }
+```
+
+**Response `400`** — no active session, or `name` not a string of at most 60 characters.
 
 ---
 
