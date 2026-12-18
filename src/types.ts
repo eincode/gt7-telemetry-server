@@ -155,6 +155,8 @@ export interface DriverTelemetry {
   currentLap: number;
   steeringAngle: number;
   wheelRotation: number; // raw from PacketB (radians); 0 when the client doesn't send it
+  /** Map heading in radians, atan2(z, x) of the car's facing direction: 0 = world +X, positive towards +Z (heading.ts). */
+  heading: number;
 }
 
 // Per-driver payload sent to overlay

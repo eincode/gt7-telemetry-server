@@ -759,6 +759,11 @@ Sent at `BROADCAST_HZ` (default 20 Hz).
 
   // Tyres
   tyreTemp:           [FL: number, FR: number, RL: number, RR: number];  // °C
+
+  // Map
+  heading:            number;        // radians, atan2(z, x) of the facing direction: 0 = world +X, positive towards +Z.
+                                     // Learned from the rotation quaternion on straights (~10 s), direction of travel
+                                     // until then; held below 2 m/s (see src/heading.ts, copied from friz-telemetry)
 }
 ```
 

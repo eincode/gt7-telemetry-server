@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from "uuid";
 import WebSocket from "ws";
+import { HeadingTracker } from "./heading";
 import type { DriverPacket, DriverTelemetry } from "./types";
 
 export interface DriverState {
@@ -10,6 +11,8 @@ export interface DriverState {
   connected: boolean;
   lastSeen: number;
   telemetry: DriverTelemetry | null;
+  /** Fed every packet; learns the car's forward axis (see heading.ts). */
+  heading: HeadingTracker;
   frozenScore: number | null;
   frozenGapToLeader: number | null;
   frozenGapToAhead: number | null;
@@ -32,6 +35,7 @@ export function registerDriver(driverId: number): string {
     connected: false,
     lastSeen: 0,
     telemetry: null,
+    heading: new HeadingTracker(`driver ${driverId}`),
     frozenScore: null,
     frozenGapToLeader: null,
     frozenGapToAhead: null,
@@ -68,10 +72,10 @@ export function disconnectDriver(state: DriverState): void {
 export function updatePacket(state: DriverState, packet: DriverPacket): void {
   state.lastSeen = Date.now();
   state.carCode = packet.carCode; // promote from packet on every update
-  state.telemetry = extractTelemetry(packet);
+  state.telemetry = extractTelemetry(packet, state.heading.feed(packet));
 }
 
-function extractTelemetry(p: DriverPacket): DriverTelemetry {
+function extractTelemetry(p: DriverPacket, heading: number): DriverTelemetry {
   return {
     lapCount: p.lapCount,
     totalLaps: p.totalLaps,
@@ -98,6 +102,7 @@ function extractTelemetry(p: DriverPacket): DriverTelemetry {
     currentLap: p.currentLap ?? 0,
     steeringAngle: (p.wheelSteeringAngle?.[0] ?? 0) * (180 / Math.PI) * 20,
     wheelRotation: p.wheelRotation ?? 0,
+    heading,
   };
 }
 
